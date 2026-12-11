@@ -180,7 +180,9 @@
         body.is-fullscreen-view #doctorLeaveSection,
         body.is-fullscreen-view #managerAnnouncementSection,
         body.is-fullscreen-view #mainFooter,
-        body.is-fullscreen-view #bottomNavBar {
+        body.is-fullscreen-view #bottomNavBar,
+        body.is-fullscreen-view #calendarFooterBar,
+        body.is-fullscreen-view #toastContainer {
             display: none !important;
         }
         body.is-fullscreen-view #fullscreenTopBar {
@@ -441,7 +443,7 @@
                 <!-- 由 JS 動態填入 -->
             </div>
 
-            <div class="flex flex-wrap items-center justify-between gap-1 text-[11px] text-slate-500 px-0.5">
+            <div id="calendarFooterBar" class="flex flex-wrap items-center justify-between gap-1 text-[11px] text-slate-500 px-0.5">
                 <span id="calendarFooterHint">👆 點擊日期即可預班（左右滑動可切換月份）</span>
                 <div class="flex items-center gap-2">
                     <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-amber-100 border border-amber-300"></span>2/2額滿</span>
@@ -695,16 +697,18 @@
                     <div class="grid grid-cols-3 gap-2.5" id="generalCodeButtons"></div>
                 </div>
 
-                <!-- 特殊假別代碼 -->
-                <div>
-                    <label class="block text-sm font-extrabold text-slate-800 mb-2">特殊假別（不計入每月 5 天上限）</label>
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5" id="specialCodeButtons"></div>
+                <!-- 特殊假別說明（不設按鈕，由備註說明且不計入每月 5 天上限） -->
+                <div class="p-2.5 rounded-xl bg-amber-50/90 border border-amber-300 text-xs sm:text-sm text-amber-950 leading-relaxed">
+                    <div class="font-extrabold text-amber-900">💡 特殊假別說明（不計入每月 5 天上限）</div>
+                    <p class="mt-0.5 text-slate-700 font-medium">
+                        如為 <strong>旅遊、公假、喪假、手術</strong>，請先點選 <strong>O（休假）</strong> 並於下方「備註」填寫假別名稱，系統即自動歸類為特殊假別、不計入正職 5 天上限。
+                    </p>
                 </div>
 
                 <!-- 附註輸入欄 -->
                 <div>
-                    <label for="modalNoteInput" class="block text-sm font-extrabold text-slate-800 mb-1.5">備註（選填）</label>
-                    <input type="text" id="modalNoteInput" maxlength="40" placeholder="例如：上課、吃飯、出遊……" class="w-full px-3.5 py-2.5 text-base border-2 border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    <label for="modalNoteInput" class="block text-sm font-extrabold text-slate-800 mb-1.5">備註（選填，特殊假別請填寫於此）</label>
+                    <input type="text" id="modalNoteInput" maxlength="40" placeholder="例如：旅遊、公假、喪假、手術、上課……" class="w-full px-3.5 py-2.5 text-base border-2 border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500">
                 </div>
 
                 <div id="modalCurrentTimestamp" class="text-xs text-slate-500 text-right hidden"></div>
@@ -1116,11 +1120,11 @@
             return String(val).trim();
         }
 
-        // 一般預班代碼（O 為休假，正職計入每月 5 天上限，兼職不設限；排成 3x3 大按鈕）
+        // 一般預班代碼（O 為休假，AM/PM 代表上午班/下午班；全數嚴格作為純文字標籤儲存與匯出）
         const GENERAL_CODES = [
             { code: 'O', label: '休假', bg: 'bg-emerald-100 text-emerald-950 border-emerald-400' },
-            { code: '上午班', label: '上午班', bg: 'bg-amber-100 text-amber-950 border-amber-400' },
-            { code: '下午班', label: '下午班', bg: 'bg-orange-100 text-orange-950 border-orange-400' },
+            { code: 'AM', label: '上午班', bg: 'bg-amber-100 text-amber-950 border-amber-400' },
+            { code: 'PM', label: '下午班', bg: 'bg-orange-100 text-orange-950 border-orange-400' },
             { code: '1-5', label: '1-5班', bg: 'bg-teal-100 text-teal-950 border-teal-400' },
             { code: '2-6', label: '2-6班', bg: 'bg-cyan-100 text-cyan-950 border-cyan-400' },
             { code: '6-10', label: '6-10班', bg: 'bg-sky-100 text-sky-950 border-sky-400' },
@@ -1129,26 +1133,33 @@
             { code: 'C', label: 'C班', bg: 'bg-violet-100 text-violet-950 border-violet-400' }
         ];
 
-        // 特殊假別（不計入每月 5 天上限）
+        // 特殊假別（供舊資料相容顯示與備註關鍵字自動識別，不計入每月 5 天上限）
         const SPECIAL_CODES = [
-            { code: '旅遊', label: '旅遊假', bg: 'bg-purple-100 text-purple-950 border-purple-400' },
+            { code: '旅遊', label: '旅遊', bg: 'bg-purple-100 text-purple-950 border-purple-400' },
             { code: '公假', label: '公假', bg: 'bg-blue-100 text-blue-950 border-blue-400' },
             { code: '喪假', label: '喪假', bg: 'bg-slate-200 text-slate-900 border-slate-400' },
-            { code: '手術', label: '手術假', bg: 'bg-rose-100 text-rose-950 border-rose-400' }
+            { code: '手術', label: '手術', bg: 'bg-rose-100 text-rose-950 border-rose-400' }
         ];
 
-        // 相容舊版歷史紀錄代碼顯示（AM/PM 嚴格對應純文字標籤，不做時間換算）
+        // 相容舊版歷史紀錄代碼顯示（AM/PM 與 上午班/下午班 皆嚴格為純文字標籤，不做時間換算）
         const ALL_CODES_MAP = {
-            'AM': { code: 'AM', label: '上午班', bg: 'bg-amber-100 text-amber-950 border-amber-400' },
-            'PM': { code: 'PM', label: '下午班', bg: 'bg-orange-100 text-orange-950 border-orange-400' },
+            '上午班': { code: '上午班', label: '上午班', bg: 'bg-amber-100 text-amber-950 border-amber-400' },
+            '下午班': { code: '下午班', label: '下午班', bg: 'bg-orange-100 text-orange-950 border-orange-400' },
             '①': { code: '①', label: '第1順位', bg: 'bg-sky-100 text-sky-950 border-sky-400' },
             '②': { code: '②', label: '第2順位', bg: 'bg-indigo-100 text-indigo-950 border-indigo-400' },
             '特休': { code: '特休', label: '特休', bg: 'bg-emerald-100 text-emerald-950 border-emerald-400' }
         };
         [...GENERAL_CODES, ...SPECIAL_CODES].forEach(c => { ALL_CODES_MAP[c.code] = c; });
 
-        const GENERAL_CODE_SET = new Set([...GENERAL_CODES.map(c => c.code), 'AM', 'PM', '①', '②', '特休']);
+        const GENERAL_CODE_SET = new Set([...GENERAL_CODES.map(c => c.code), '上午班', '下午班', '①', '②', '特休']);
         const DAILY_LEAVE_CODE_SET = new Set(['O', '①', '②', '特休', '旅遊', '公假', '喪假', '手術']);
+        const SPECIAL_LEAVE_KEYWORD_RE = /旅遊|公假|喪假|手術/;
+        function isSpecialLeaveEntry(code, note = '') {
+            const c = asPlainShiftText(code);
+            if (!c) return false;
+            if (!GENERAL_CODE_SET.has(c)) return true;
+            return SPECIAL_LEAVE_KEYWORD_RE.test(String(note || ''));
+        }
         const FONT_MODE_STORAGE_KEY = 'nursing_schedule_116_font_mode_v1';
 
         // 供進階自動背景同步使用之 Google Apps Script 程式碼
@@ -2054,8 +2065,8 @@ function doPost(e) {
             for (let d = 1; d <= daysInMonth; d++) {
                 const cell = getCellData(month, staffName, d);
                 if (cell && cell.code) {
-                    if (GENERAL_CODE_SET.has(cell.code)) generalCount++;
-                    else specialCount++;
+                    if (isSpecialLeaveEntry(cell.code, cell.note)) specialCount++;
+                    else generalCount++;
                 }
             }
             return { generalCount, specialCount, total: generalCount + specialCount };
@@ -2236,13 +2247,19 @@ function doPost(e) {
             const idx = order.indexOf(state.fontMode);
             const next = order[(idx + 1) % order.length];
             applyFontMode(next, true);
-            const tipMap = { standard: '標準字體', large: '大字體（長輩推薦）', xlarge: '特大字體' };
-            showToast(`🔎 已切換為「${tipMap[next]}」`, 'info');
+            if (!state.isFullscreenView) {
+                const tipMap = { standard: '標準字體', large: '大字體（長輩推薦）', xlarge: '特大字體' };
+                showToast(`🔎 已切換為「${tipMap[next]}」`, 'info');
+            }
         }
 
         function syncFullscreenUI(active) {
             state.isFullscreenView = Boolean(active);
             document.body.classList.toggle('is-fullscreen-view', state.isFullscreenView);
+            if (state.isFullscreenView) {
+                const toastContainer = document.getElementById('toastContainer');
+                if (toastContainer) toastContainer.innerHTML = '';
+            }
             const lbl = document.getElementById('fullscreenBtnLabel');
             if (lbl) lbl.textContent = state.isFullscreenView ? '退出全螢幕' : '全螢幕';
             const fsMonth = document.getElementById('fsMonthLabel');
@@ -2250,33 +2267,9 @@ function doPost(e) {
         }
 
         async function toggleFullscreenView(forceState = null) {
+            // 純版面滿版全螢幕：不觸發系統 requestFullscreen() 橫幅，且不跳出任何額外提示訊息
             const target = forceState === null ? !state.isFullscreenView : Boolean(forceState);
             syncFullscreenUI(target);
-
-            const docEl = document.documentElement;
-            try {
-                if (target) {
-                    if (!document.fullscreenElement && !document.webkitFullscreenElement) {
-                        if (docEl.requestFullscreen) {
-                            await docEl.requestFullscreen();
-                        } else if (docEl.webkitRequestFullscreen) {
-                            docEl.webkitRequestFullscreen();
-                        }
-                    }
-                    showToast('⛶ 已進入全螢幕滿版模式（按右上角「✕ 退出全螢幕」可恢復）', 'info');
-                } else {
-                    if (document.fullscreenElement && document.exitFullscreen) {
-                        await document.exitFullscreen();
-                    } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
-                        document.webkitExitFullscreen();
-                    }
-                }
-            } catch (_) {
-                // iOS Safari 等不支援原生 Fullscreen API 之瀏覽器，已透過 CSS 滿版模式最大化畫面
-                if (target) {
-                    showToast('⛶ 已開啟滿版最大畫面模式', 'info');
-                }
-            }
         }
 
         function renderUserRoleSelect() {
@@ -3282,6 +3275,7 @@ function doPost(e) {
 
             const buildBtns = (list, containerId) => {
                 const container = document.getElementById(containerId);
+                if (!container) return;
                 container.innerHTML = list.map(item => {
                     const isSelected = selected === item.code;
                     const showSubLabel = item.label && item.label !== item.code;
@@ -3307,7 +3301,6 @@ function doPost(e) {
             };
 
             buildBtns(GENERAL_CODES, 'generalCodeButtons');
-            buildBtns(SPECIAL_CODES, 'specialCodeButtons');
         }
 
         function evaluateModalWarnings() {
@@ -3326,9 +3319,11 @@ function doPost(e) {
                     }
                 }
 
-                if (!isPartTime(staffName) && GENERAL_CODE_SET.has(selectedCode)) {
+                const currentNote = document.getElementById('modalNoteInput')?.value || '';
+                const isNextSpecial = isSpecialLeaveEntry(selectedCode, currentNote);
+                if (!isPartTime(staffName) && !isNextSpecial) {
                     const stats = getStaffMonthStats(m, staffName);
-                    const alreadyGeneral = existing && GENERAL_CODE_SET.has(existing.code);
+                    const alreadyGeneral = existing && existing.code && !isSpecialLeaveEntry(existing.code, existing.note);
                     const projectedGeneral = alreadyGeneral ? stats.generalCount : stats.generalCount + 1;
                     if (projectedGeneral > 5) {
                         warnings.push(`本月正職一般預班將達 ${projectedGeneral} 天，已超過上限 5 天！`);
@@ -4493,6 +4488,7 @@ function doPost(e) {
         // 12. Toast 通知系統（v8.4 配色）
         // =========================================================================
         function showToast(message, type = 'info') {
+            if (state.isFullscreenView) return;
             const container = document.getElementById('toastContainer');
             const colors = {
                 success: 'bg-teal-700 text-white border-teal-600',
@@ -4769,6 +4765,9 @@ function doPost(e) {
             document.getElementById('btnCancelCell').addEventListener('click', closeCellModal);
             document.getElementById('btnSaveCell').addEventListener('click', () => saveCellEdit(false));
             document.getElementById('btnClearCell').addEventListener('click', () => saveCellEdit(true));
+            document.getElementById('modalNoteInput').addEventListener('input', () => {
+                if (state.editingCell) evaluateModalWarnings();
+            });
 
             // 全年度彙總 Modal
             const closeAnnual = () => {
