@@ -240,6 +240,9 @@
             border-radius: 0 !important;
             border: none !important;
         }
+        #monthPreviewModal.preview-fullscreen .preview-footer-tip {
+            display: none !important;
+        }
     </style>
 </head>
 <body class="bg-[#f8fbfb] text-slate-800 flex flex-col selection:bg-teal-100 selection:text-teal-900 pb-[78px]">
@@ -949,7 +952,7 @@
             </div>
 
             <!-- 底部提示與關閉 -->
-            <div class="px-3 sm:px-4 py-2 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2 text-xs text-slate-500 shrink-0 pb-safe-bottom sm:pb-2">
+            <div class="preview-footer-tip px-3 sm:px-4 py-2 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2 text-xs text-slate-500 shrink-0 pb-safe-bottom sm:pb-2">
                 <span class="truncate">💡 可上下左右滑動檢視整月班表、會議公告與醫師請假</span>
                 <button id="btnCloseMonthPreviewFooter" type="button" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-teal-600 text-white hover:bg-teal-700 transition shrink-0">
                     關閉預覽
@@ -1120,38 +1123,37 @@
             return String(val).trim();
         }
 
-        // 一般預班代碼（O 為休假，AM/PM 代表上午班/下午班；全數嚴格作為純文字標籤儲存與匯出）
+        // 一般預班代碼（O、PM、1-5、2-6、6-10、A、B、C、D；全數嚴格作為純文字標籤儲存與匯出，不顯示下方中文註解）
         const GENERAL_CODES = [
-            { code: 'O', label: '休假', bg: 'bg-emerald-100 text-emerald-950 border-emerald-400' },
-            { code: 'AM', label: '上午班', bg: 'bg-amber-100 text-amber-950 border-amber-400' },
-            { code: 'PM', label: '下午班', bg: 'bg-orange-100 text-orange-950 border-orange-400' },
-            { code: '1-5', label: '1-5班', bg: 'bg-teal-100 text-teal-950 border-teal-400' },
-            { code: '2-6', label: '2-6班', bg: 'bg-cyan-100 text-cyan-950 border-cyan-400' },
-            { code: '6-10', label: '6-10班', bg: 'bg-sky-100 text-sky-950 border-sky-400' },
-            { code: 'A', label: 'A班', bg: 'bg-yellow-100 text-yellow-950 border-yellow-400' },
-            { code: 'B', label: 'B班', bg: 'bg-lime-100 text-lime-950 border-lime-400' },
-            { code: 'C', label: 'C班', bg: 'bg-violet-100 text-violet-950 border-violet-400' }
+            { code: 'O', bg: 'bg-emerald-100 text-emerald-950 border-emerald-400' },
+            { code: 'PM', bg: 'bg-orange-100 text-orange-950 border-orange-400' },
+            { code: '1-5', bg: 'bg-teal-100 text-teal-950 border-teal-400' },
+            { code: '2-6', bg: 'bg-cyan-100 text-cyan-950 border-cyan-400' },
+            { code: '6-10', bg: 'bg-sky-100 text-sky-950 border-sky-400' },
+            { code: 'A', bg: 'bg-yellow-100 text-yellow-950 border-yellow-400' },
+            { code: 'B', bg: 'bg-lime-100 text-lime-950 border-lime-400' },
+            { code: 'C', bg: 'bg-violet-100 text-violet-950 border-violet-400' },
+            { code: 'D', bg: 'bg-pink-100 text-pink-950 border-pink-400' }
         ];
 
         // 特殊假別（供舊資料相容顯示與備註關鍵字自動識別，不計入每月 5 天上限）
         const SPECIAL_CODES = [
-            { code: '旅遊', label: '旅遊', bg: 'bg-purple-100 text-purple-950 border-purple-400' },
-            { code: '公假', label: '公假', bg: 'bg-blue-100 text-blue-950 border-blue-400' },
-            { code: '喪假', label: '喪假', bg: 'bg-slate-200 text-slate-900 border-slate-400' },
-            { code: '手術', label: '手術', bg: 'bg-rose-100 text-rose-950 border-rose-400' }
+            { code: '旅遊', bg: 'bg-purple-100 text-purple-950 border-purple-400' },
+            { code: '公假', bg: 'bg-blue-100 text-blue-950 border-blue-400' },
+            { code: '喪假', bg: 'bg-slate-200 text-slate-900 border-slate-400' },
+            { code: '手術', bg: 'bg-rose-100 text-rose-950 border-rose-400' }
         ];
 
-        // 相容舊版歷史紀錄代碼顯示（AM/PM 與 上午班/下午班 皆嚴格為純文字標籤，不做時間換算）
+        // 相容舊版歷史紀錄代碼顯示（所有代碼嚴格為純文字標籤，不做任何時間或日期換算）
         const ALL_CODES_MAP = {
-            '上午班': { code: '上午班', label: '上午班', bg: 'bg-amber-100 text-amber-950 border-amber-400' },
-            '下午班': { code: '下午班', label: '下午班', bg: 'bg-orange-100 text-orange-950 border-orange-400' },
-            '①': { code: '①', label: '第1順位', bg: 'bg-sky-100 text-sky-950 border-sky-400' },
-            '②': { code: '②', label: '第2順位', bg: 'bg-indigo-100 text-indigo-950 border-indigo-400' },
-            '特休': { code: '特休', label: '特休', bg: 'bg-emerald-100 text-emerald-950 border-emerald-400' }
+            '下午班': { code: '下午班', bg: 'bg-orange-100 text-orange-950 border-orange-400' },
+            '①': { code: '①', bg: 'bg-sky-100 text-sky-950 border-sky-400' },
+            '②': { code: '②', bg: 'bg-indigo-100 text-indigo-950 border-indigo-400' },
+            '特休': { code: '特休', bg: 'bg-emerald-100 text-emerald-950 border-emerald-400' }
         };
         [...GENERAL_CODES, ...SPECIAL_CODES].forEach(c => { ALL_CODES_MAP[c.code] = c; });
 
-        const GENERAL_CODE_SET = new Set([...GENERAL_CODES.map(c => c.code), '上午班', '下午班', '①', '②', '特休']);
+        const GENERAL_CODE_SET = new Set([...GENERAL_CODES.map(c => c.code), '下午班', '①', '②', '特休']);
         const DAILY_LEAVE_CODE_SET = new Set(['O', '①', '②', '特休', '旅遊', '公假', '喪假', '手術']);
         const SPECIAL_LEAVE_KEYWORD_RE = /旅遊|公假|喪假|手術/;
         function isSpecialLeaveEntry(code, note = '') {
@@ -3278,15 +3280,13 @@ function doPost(e) {
                 if (!container) return;
                 container.innerHTML = list.map(item => {
                     const isSelected = selected === item.code;
-                    const showSubLabel = item.label && item.label !== item.code;
                     return `
-                        <button type="button" data-code="${escapeHtml(item.code)}" class="code-opt-btn min-h-[58px] flex flex-col items-center justify-center py-2 px-1.5 rounded-2xl border-2 transition active:scale-95 ${
+                        <button type="button" data-code="${escapeHtml(item.code)}" class="code-opt-btn min-h-[56px] flex items-center justify-center py-2.5 px-2 rounded-2xl border-2 transition active:scale-95 ${
                             isSelected
                                 ? 'border-teal-700 bg-teal-600 text-white ring-4 ring-teal-400/40 shadow-md'
                                 : 'border-slate-300 bg-white hover:border-teal-400 hover:bg-teal-50/50 text-slate-900'
                         }">
-                            <span class="text-base sm:text-lg font-extrabold leading-tight">${escapeHtml(item.code)}</span>
-                            ${showSubLabel ? `<span class="text-xs font-bold mt-0.5 ${isSelected ? 'text-teal-100' : 'text-slate-600'}">${escapeHtml(item.label)}</span>` : ''}
+                            <span class="text-xl font-extrabold leading-none tracking-wide">${escapeHtml(item.code)}</span>
                         </button>
                     `;
                 }).join('');
