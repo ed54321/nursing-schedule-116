@@ -1368,6 +1368,8 @@ function doPost(e) {
             localStorageAvailable: false,
             googleScriptUrl: '',
             isGoogleSyncing: false,
+            googleSyncQueue: Promise.resolve(true),
+            googlePendingWrites: 0,
             lanSyncBaseUrl: '',
             lanEventSource: null,
             lanConnected: false,
@@ -1600,7 +1602,7 @@ function doPost(e) {
         // =========================================================================
         async function pullFromGoogleDrive(silent = false) {
             if (!state.googleScriptUrl) return false;
-            if (state.isGoogleSyncing) return false;
+            if (state.isGoogleSyncing || state.googlePendingWrites > 0) return false;
 
             state.isGoogleSyncing = true;
             updateSyncBadge('syncing', '共用雲端同步讀取中...');
@@ -1617,7 +1619,8 @@ function doPost(e) {
                     throw new Error(data.error || 'Google 雲端回傳錯誤');
                 }
 
-                if (data && !data.empty && (data.schedules || data.staff)) {
+                // 若在網路讀取途中使用者又有新點擊異動，略過覆寫避免吃掉最新輸入
+                if (state.googlePendingWrites === 0 && data && !data.empty && (data.schedules || data.staff)) {
                     const localPendingPin = (state.pendingConfigSync && state.currentUserRole && state.staffPins[state.currentUserRole])
                         ? { [state.currentUserRole]: state.staffPins[state.currentUserRole] }
                         : {};
@@ -1649,62 +1652,71 @@ function doPost(e) {
             }
         }
 
-        async function pushToGoogleDrive(silent = true, metaExtra = {}) {
-            if (!state.googleScriptUrl) return false;
-            state.isGoogleSyncing = true;
-            updateSyncBadge('syncing', '正在同步至共用雲端...');
+        function pushToGoogleDrive(silent = true, metaExtra = {}) {
+            if (!state.googleScriptUrl) return Promise.resolve(false);
+            state.googlePendingWrites += 1;
 
-            try {
-                const payload = buildFullExportPayload();
-                const envelope = {
-                    payload,
-                    meta: {
-                        clientId: state.syncClientId,
-                        actorRole: state.currentUserRole || '',
-                        actorIsManager: isManagerAuthenticated(),
-                        ...metaExtra
+            const runTask = async () => {
+                state.isGoogleSyncing = true;
+                updateSyncBadge('syncing', '正在同步至共用雲端...');
+                try {
+                    const payload = buildFullExportPayload();
+                    const envelope = {
+                        payload,
+                        meta: {
+                            clientId: state.syncClientId,
+                            actorRole: state.currentUserRole || '',
+                            actorIsManager: isManagerAuthenticated(),
+                            ...metaExtra
+                        }
+                    };
+                    const res = await fetch(state.googleScriptUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify(envelope),
+                        redirect: 'follow'
+                    });
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    const result = await res.json();
+                    if (result && result.ok === false) {
+                        throw new Error(result.error || '寫入失敗');
                     }
-                };
-                const res = await fetch(state.googleScriptUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify(envelope),
-                    redirect: 'follow'
-                });
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                const result = await res.json();
-                if (result && result.ok === false) {
-                    throw new Error(result.error || '寫入失敗');
-                }
 
-                // 若共用雲端回傳合併後最新版，立即同步套用至本機畫面，確保多人零落差
-                if (result && result.data && (result.data.schedules || result.data.staff)) {
-                    applyFullPayloadToState(result.data, true);
-                    saveToLocalStorage();
-                    renderAll();
-                }
+                    // 僅當這是佇列中最後一筆寫入時才套用伺服器回傳快照，避免快速連點時舊回應蓋掉新操作
+                    if (state.googlePendingWrites <= 1 && result && result.data && (result.data.schedules || result.data.staff)) {
+                        applyFullPayloadToState(result.data, true);
+                        saveToLocalStorage();
+                        renderAll();
+                    }
 
-                state.pendingConfigSync = false;
-                state.pendingMonthsSync.clear();
+                    state.pendingConfigSync = false;
+                    state.pendingMonthsSync.clear();
 
-                const now = new Date();
-                const hh = String(now.getHours()).padStart(2, '0');
-                const mm = String(now.getMinutes()).padStart(2, '0');
-                const ss = String(now.getSeconds()).padStart(2, '0');
-                document.getElementById('lastSavedText').textContent = `✅ 共用雲端與本機已同步於 ${hh}:${mm}:${ss}`;
-                updateSyncBadge('online', `☁️ 共用雲端已同步 ${hh}:${mm}`);
-                if (!silent) {
-                    showToast('☁️ 已同步至共用雲端資料庫！', 'success');
+                    const now = new Date();
+                    const hh = String(now.getHours()).padStart(2, '0');
+                    const mm = String(now.getMinutes()).padStart(2, '0');
+                    const ss = String(now.getSeconds()).padStart(2, '0');
+                    document.getElementById('lastSavedText').textContent = `✅ 共用雲端與本機已同步於 ${hh}:${mm}:${ss}`;
+                    updateSyncBadge('online', `☁️ 共用雲端已同步 ${hh}:${mm}`);
+                    if (!silent) {
+                        showToast('☁️ 已同步至共用雲端資料庫！', 'success');
+                    }
+                    return true;
+                } catch (err) {
+                    console.error('寫入 Google 雲端失敗:', err);
+                    state.pendingConfigSync = true;
+                    updateSyncBadge('error', '雲端暫時離線（將於連線後自動同步）');
+                    return false;
+                } finally {
+                    state.googlePendingWrites = Math.max(0, state.googlePendingWrites - 1);
+                    if (state.googlePendingWrites === 0) {
+                        state.isGoogleSyncing = false;
+                    }
                 }
-                return true;
-            } catch (err) {
-                console.error('寫入 Google 雲端失敗:', err);
-                state.pendingConfigSync = true;
-                updateSyncBadge('error', '雲端暫時離線（將於連線後自動同步）');
-                return false;
-            } finally {
-                state.isGoogleSyncing = false;
-            }
+            };
+
+            state.googleSyncQueue = state.googleSyncQueue.then(runTask, runTask);
+            return state.googleSyncQueue;
         }
 
         // =========================================================================
