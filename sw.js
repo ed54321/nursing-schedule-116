@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nursing-schedule-116-v11.0-3platform';
+const CACHE_NAME = 'nursing-schedule-116-v11.1-3platform';
 const CORE_ASSETS = [
   './',
   './index.html',

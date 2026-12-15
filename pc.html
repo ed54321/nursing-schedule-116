@@ -451,6 +451,12 @@
 
                 <!-- 管理者專屬按鈕區（僅管理者張展宜顯示） -->
                 <div id="managerControls" class="hidden flex flex-wrap items-center gap-1.5">
+                    <button id="btnToggleDoctorLeave" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold border transition active:scale-95 bg-cyan-50 text-cyan-900 border-cyan-300 hover:bg-cyan-100">
+                        <span id="btnToggleDoctorLeaveText">🩺 醫師請假</span>
+                    </button>
+                    <button id="btnToggleAnnouncement" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold border transition active:scale-95 bg-orange-50 text-orange-900 border-orange-300 hover:bg-orange-100">
+                        <span id="btnToggleAnnouncementText">📢 公告設定</span>
+                    </button>
                     <button id="btnGoogleCloudSetting" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold border transition active:scale-95 bg-sky-50 text-sky-800 border-sky-300 hover:bg-sky-100">
                         <span id="btnGoogleCloudSettingText">☁️ Google 雲端備份/還原</span>
                     </button>
@@ -458,48 +464,11 @@
                         <span id="btnToggleLockText">🔒 鎖定本月</span>
                     </button>
                     <button id="btnManageStaff" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-teal-50 text-teal-800 border border-teal-200 hover:bg-teal-100 transition active:scale-95">
-                        <span>👥 人員與正兼職</span>
+                        <span id="btnManageStaffText">👥 人員與正兼職</span>
                     </button>
                 </div>
             </div>
-        </section><!-- 4A. 手機／單手順手「月曆預班」視圖 -->
-        <section id="mobileCalendarSection" class="bg-white rounded-xl shadow-2xs border border-slate-200/90 p-2 sm:p-3 space-y-2">
-            <!-- 個人額度狀態列 / 管理者總覽提示列 -->
-            <div id="personalQuotaBar" class="flex flex-wrap items-center justify-between gap-2 bg-teal-50/70 border border-teal-200/80 rounded-xl px-3 py-1.5 text-xs">
-                <!-- 由 JS 動態填入 -->
-            </div>
-
-            <!-- 7欄月曆網格 -->
-            <div id="mobileCalendarGrid" class="rounded-xl border border-slate-200 overflow-hidden">
-                <!-- 由 JS 動態填入 -->
-            </div>
-
-            <div id="calendarFooterBar" class="flex flex-wrap items-center justify-between gap-1 text-[11px] text-slate-500 px-0.5">
-                <span id="calendarFooterHint">👆 點擊日期即可預班（左右滑動可切換月份）</span>
-                <div class="flex items-center gap-2">
-                    <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-amber-100 border border-amber-300"></span>2/2額滿</span>
-                    <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-red-100 border border-red-400"></span>第3人不給班</span>
-                </div>
-            </div>
         </section>
-
-        <!-- 4B. 全體班表（橫向雙向凍結表格） -->
-        <section id="scheduleSection" class="hidden bg-white rounded-xl shadow-2xs border border-slate-200/90 overflow-hidden">
-            <div class="overflow-auto relative max-h-[68vh] sm:max-h-[74vh] scroll-touch" id="tableScrollContainer">
-                <table class="freeze-table w-full text-center text-xs sm:text-sm select-none" id="scheduleTable">
-                    <thead id="scheduleTableHead" class="sticky-head">
-                        <!-- 由 JS 動態生成日期與星期 -->
-                    </thead>
-                    <tbody id="scheduleTableBody">
-                        <!-- 由 JS 動態生成護理人員排班列 -->
-                    </tbody>
-                    <tfoot id="scheduleTableFoot">
-                        <!-- 由 JS 動態生成每日預休人數與狀態檢核 -->
-                    </tfoot>
-                </table>
-            </div>
-        </section>
-
 
         <!-- 3. 醫師請假連動設定卡片（僅在管理者張展宜頁面出現並執行，同仁頁面完全隱藏） -->
         <section id="doctorLeaveSection" class="hidden bg-white rounded-xl shadow-2xs border border-slate-200/90 px-3 py-2.5 space-y-2">
@@ -508,9 +477,14 @@
                     <span class="text-sm sm:text-base font-bold text-slate-800">🩺 醫師請假連動</span>
                     <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 border border-sky-200">僅管理者張展宜設定</span>
                 </div>
-                <button id="btnAddDoctorName" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-800 border border-slate-200 transition active:scale-95">
-                    + 新增醫師
-                </button>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button id="btnAddDoctorName" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-800 border border-slate-200 transition active:scale-95">
+                        + 新增醫師
+                    </button>
+                    <button id="btnCollapseDoctorLeave" type="button" class="px-2 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200 transition active:scale-95">
+                        收合 ▲
+                    </button>
+                </div>
             </div>
 
             <!-- 內嵌新增醫師輸入列 -->
@@ -558,10 +532,13 @@
         <!-- 3.5 管理者會議與重要事項公告設定卡片（僅在管理者張展宜頁面出現並執行） -->
         <section id="managerAnnouncementSection" class="hidden bg-white rounded-xl shadow-2xs border border-slate-200/90 px-3 py-2.5 space-y-2">
             <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-100">
-                <div class="flex items-center gap-1.5">
+                <div class="flex items-center gap-1.5 flex-wrap">
                     <span class="text-sm sm:text-base font-bold text-slate-800">📢 會議與重要事項公告設定</span>
                     <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200">僅管理者張展宜設定（同步匯入 Excel）</span>
                 </div>
+                <button id="btnCollapseAnnouncement" type="button" class="px-2 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200 transition active:scale-95 shrink-0">
+                    收合 ▲
+                </button>
             </div>
 
             <div class="grid grid-cols-2 sm:grid-cols-12 gap-2 items-end">
@@ -594,6 +571,44 @@
             <!-- 已設定的當月會議與公告清單 -->
             <div id="managerAnnouncementListContainer" class="flex flex-wrap items-center gap-1.5 pt-0.5 text-xs text-slate-500">
                 目前尚無當月會議或公告設定
+            </div>
+        </section>
+
+        <!-- 4A. 手機／單手順手「月曆預班」視圖 -->
+        <section id="mobileCalendarSection" class="bg-white rounded-xl shadow-2xs border border-slate-200/90 p-2 sm:p-3 space-y-2">
+            <!-- 個人額度狀態列 / 管理者總覽提示列 -->
+            <div id="personalQuotaBar" class="flex flex-wrap items-center justify-between gap-2 bg-teal-50/70 border border-teal-200/80 rounded-xl px-3 py-1.5 text-xs">
+                <!-- 由 JS 動態填入 -->
+            </div>
+
+            <!-- 7欄月曆網格 -->
+            <div id="mobileCalendarGrid" class="rounded-xl border border-slate-200 overflow-hidden">
+                <!-- 由 JS 動態填入 -->
+            </div>
+
+            <div id="calendarFooterBar" class="flex flex-wrap items-center justify-between gap-1 text-[11px] text-slate-500 px-0.5">
+                <span id="calendarFooterHint">👆 點擊日期即可預班（左右滑動可切換月份）</span>
+                <div class="flex items-center gap-2">
+                    <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-amber-100 border border-amber-300"></span>2/2額滿</span>
+                    <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-red-100 border border-red-400"></span>第3人不給班</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4B. 全體班表（橫向雙向凍結表格） -->
+        <section id="scheduleSection" class="hidden bg-white rounded-xl shadow-2xs border border-slate-200/90 overflow-hidden">
+            <div class="overflow-auto relative max-h-[68vh] sm:max-h-[74vh] scroll-touch" id="tableScrollContainer">
+                <table class="freeze-table w-full text-center text-xs sm:text-sm select-none" id="scheduleTable">
+                    <thead id="scheduleTableHead" class="sticky-head">
+                        <!-- 由 JS 動態生成日期與星期 -->
+                    </thead>
+                    <tbody id="scheduleTableBody">
+                        <!-- 由 JS 動態生成護理人員排班列 -->
+                    </tbody>
+                    <tfoot id="scheduleTableFoot">
+                        <!-- 由 JS 動態生成每日預休人數與狀態檢核 -->
+                    </tfoot>
+                </table>
             </div>
         </section>
 
@@ -675,7 +690,7 @@
             <div class="p-4 space-y-3 max-h-[75vh] overflow-y-auto scroll-touch">
                 <div>
                     <div class="text-xs font-bold text-slate-600 mb-2">請點選您的姓名進行密碼設定或驗證：</div>
-                    <div id="identityStaffGrid" class="grid grid-cols-3 gap-2">
+                    <div id="identityStaffGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                         <!-- JS 動態生成 -->
                     </div>
                 </div>
@@ -755,15 +770,15 @@
             </div>
 
             <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
-                <button id="btnClearCell" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-red-600 hover:bg-red-50 border border-red-200 transition active:scale-95">
-                    清除此格
+                <button id="btnClearCell" type="button" class="min-h-[44px] px-3.5 py-2 rounded-xl text-sm font-extrabold text-red-700 bg-red-50 hover:bg-red-100 border-2 border-red-200 transition active:scale-95">
+                    🗑️ 清除
                 </button>
                 <div class="flex items-center gap-2">
-                    <button id="btnCancelCell" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-200/70 transition">
+                    <button id="btnCancelCell" type="button" class="min-h-[44px] px-4 py-2 rounded-xl text-sm font-bold text-slate-700 bg-white hover:bg-slate-100 border-2 border-slate-300 transition active:scale-95">
                         取消
                     </button>
-                    <button id="btnSaveCell" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-teal-600 hover:bg-teal-700 text-white shadow-sm transition active:scale-95">
-                        儲存變更
+                    <button id="btnSaveCell" type="button" class="min-h-[44px] px-5 py-2 rounded-xl text-sm font-extrabold bg-teal-600 hover:bg-teal-700 text-white shadow-sm transition active:scale-95">
+                        ✅ 確定儲存
                     </button>
                 </div>
             </div>
@@ -1342,6 +1357,8 @@ function doPost(e) {
             monthPreviewMode: 'calendar',
             fontMode: 'standard',
             isFullscreenView: false,
+            showDoctorLeavePanel: true,
+            showAnnouncementPanel: true,
             localStorageAvailable: false,
             googleScriptUrl: '',
             isGoogleSyncing: false,
@@ -1834,7 +1851,7 @@ function doPost(e) {
             try {
                 if (!resolvedFirebaseConfig) {
                     if (state.localStorageAvailable) {
-                        updateSyncBadge('local', '✅ 本機自動存檔中（尚未綁定雲端連動）');
+                        updateSyncBadge('local', '⚠️ 單機模式（尚未連共用雲端）');
                     } else {
                         updateSyncBadge('error', '瀏覽器不支援本機存檔');
                     }
@@ -2235,6 +2252,10 @@ function doPost(e) {
                     cloudBtnText.textContent = state.googleScriptUrl ? '☁️雲端已連' : '☁️雲端備份';
                 }
             }
+            const staffBtnText = document.getElementById('btnManageStaffText');
+            if (staffBtnText) {
+                staffBtnText.textContent = PLATFORM_EDITION === 'pc' ? '👥 人員與正兼職' : '👥人員';
+            }
 
             renderUserRoleSelect();
             renderMonthToolbar();
@@ -2421,13 +2442,45 @@ function doPost(e) {
             if (fsMonth) fsMonth.textContent = `${TARGET_ROC_YEAR}年 ${m}月${isLocked ? ' 🔒' : ''}`;
         }
 
+        function updateManagerPanelToggleUI() {
+            const m = state.currentMonth;
+            const key = ensureYearMonthBuckets(TARGET_ROC_YEAR, m);
+            const docCount = (state.doctorLeaves[key] || []).length;
+            const annCount = (state.monthAnnouncements[key] || []).length;
+
+            const docBtn = document.getElementById('btnToggleDoctorLeave');
+            const docTxt = document.getElementById('btnToggleDoctorLeaveText');
+            if (docBtn && docTxt) {
+                const baseLabel = PLATFORM_EDITION === 'pc' ? '🩺 醫師請假' : '🩺醫師請假';
+                docTxt.textContent = `${baseLabel}${docCount > 0 ? `(${docCount})` : ''}${state.showDoctorLeavePanel ? ' ▲' : ''}`;
+                docBtn.className = `inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold border transition active:scale-95 ${
+                    state.showDoctorLeavePanel
+                        ? 'bg-cyan-600 text-white border-cyan-700 shadow-2xs'
+                        : 'bg-cyan-50 text-cyan-900 border-cyan-300 hover:bg-cyan-100'
+                }`;
+            }
+
+            const annBtn = document.getElementById('btnToggleAnnouncement');
+            const annTxt = document.getElementById('btnToggleAnnouncementText');
+            if (annBtn && annTxt) {
+                const baseLabel = PLATFORM_EDITION === 'pc' ? '📢 公告設定' : '📢公告設定';
+                annTxt.textContent = `${baseLabel}${annCount > 0 ? `(${annCount})` : ''}${state.showAnnouncementPanel ? ' ▲' : ''}`;
+                annBtn.className = `inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold border transition active:scale-95 ${
+                    state.showAnnouncementPanel
+                        ? 'bg-orange-600 text-white border-orange-700 shadow-2xs'
+                        : 'bg-orange-50 text-orange-900 border-orange-300 hover:bg-orange-100'
+                }`;
+            }
+        }
+
         function renderDoctorLeaveCard() {
             const section = document.getElementById('doctorLeaveSection');
             if (!isManagerAuthenticated()) {
                 section.classList.add('hidden');
                 return;
             }
-            section.classList.remove('hidden');
+            updateManagerPanelToggleUI();
+            section.classList.toggle('hidden', !state.showDoctorLeavePanel);
 
             const m = state.currentMonth;
             const key = ensureYearMonthBuckets(TARGET_ROC_YEAR, m);
@@ -2542,7 +2595,8 @@ function doPost(e) {
                 mgrSection.classList.add('hidden');
                 return;
             }
-            mgrSection.classList.remove('hidden');
+            updateManagerPanelToggleUI();
+            mgrSection.classList.toggle('hidden', !state.showAnnouncementPanel);
 
             const daySelect = document.getElementById('annDaySelect');
             const prevDay = daySelect.value;
@@ -3051,13 +3105,13 @@ function doPost(e) {
                 const hasPin = Boolean(getRoleRequiredPin(name));
                 const isCurrent = isAuth && state.currentUserRole === name;
                 return `
-                    <button type="button" data-name="${safeName}" class="id-pick-btn p-2.5 rounded-xl border text-center transition active:scale-95 flex flex-col items-center justify-center gap-0.5 ${
+                    <button type="button" data-name="${safeName}" class="id-pick-btn min-h-[58px] p-3 rounded-xl border-2 text-center transition active:scale-95 flex flex-col items-center justify-center gap-1 ${
                         isCurrent
-                            ? 'bg-teal-50 border-teal-500 text-teal-900 font-bold ring-1 ring-teal-400'
-                            : 'bg-white border-slate-200 hover:border-teal-300 hover:bg-teal-50/40 text-slate-800 font-semibold'
+                            ? 'bg-teal-50 border-teal-600 text-teal-950 font-extrabold ring-2 ring-teal-400/50'
+                            : 'bg-white border-slate-200 hover:border-teal-400 hover:bg-teal-50/40 text-slate-900 font-bold'
                     }">
-                        <span class="text-sm">${safeName}</span>
-                        <span class="text-[10px] ${isMgr ? 'text-amber-700 font-bold' : (hasPin ? 'text-teal-700 font-semibold' : 'text-rose-600 font-bold')}">
+                        <span class="text-base sm:text-lg leading-tight">${safeName}</span>
+                        <span class="text-[11px] sm:text-xs ${isMgr ? 'text-amber-700 font-extrabold' : (hasPin ? 'text-teal-700 font-bold' : 'text-rose-600 font-extrabold')}">
                             ${isMgr ? '👑 管理者 🔒' : (hasPin ? '🔒 輸入密碼' : '🆕 首次請先設密')}
                         </span>
                     </button>
@@ -4980,6 +5034,29 @@ function doPost(e) {
                 if (stored) savedFont = stored;
             } catch (_) {}
             applyFontMode(savedFont, false);
+
+            document.getElementById('btnToggleDoctorLeave')?.addEventListener('click', () => {
+                state.showDoctorLeavePanel = !state.showDoctorLeavePanel;
+                renderDoctorLeaveCard();
+                if (state.showDoctorLeavePanel) {
+                    document.getElementById('doctorLeaveSection')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+            });
+            document.getElementById('btnCollapseDoctorLeave')?.addEventListener('click', () => {
+                state.showDoctorLeavePanel = false;
+                renderDoctorLeaveCard();
+            });
+            document.getElementById('btnToggleAnnouncement')?.addEventListener('click', () => {
+                state.showAnnouncementPanel = !state.showAnnouncementPanel;
+                renderAnnouncements();
+                if (state.showAnnouncementPanel) {
+                    document.getElementById('managerAnnouncementSection')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+            });
+            document.getElementById('btnCollapseAnnouncement')?.addEventListener('click', () => {
+                state.showAnnouncementPanel = false;
+                renderAnnouncements();
+            });
 
             document.getElementById('btnFontSizeCycle')?.addEventListener('click', cycleFontMode);
             document.getElementById('btnFontSizeCycleMobile')?.addEventListener('click', cycleFontMode);
