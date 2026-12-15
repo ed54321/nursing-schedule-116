@@ -11,7 +11,7 @@
     <meta name="application-name" content="116門診預班">
     <meta name="theme-color" content="#0d9488">
     <meta name="apple-mobile-web-app-title" content="116門診預班">
-    <link id="appManifestLink" rel="manifest" href="./manifest.webmanifest">
+    <link id="appManifestLink" rel="manifest" href="./manifest-android.webmanifest">
     <link id="appFavicon" rel="icon" type="image/png" href="./icons/icon-192.png">
     <link id="appTouchIcon" rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
     <!-- Tailwind CSS -->
@@ -383,16 +383,16 @@
         </div>
     </div>
     <div id="appShellRoot" class="flex-1 flex flex-col min-h-0">
-    <!-- Android / iOS 安裝成桌面全螢幕 App 引導條 -->
-    <div id="pwaInstallBanner" class="hidden bg-teal-700 text-white px-3 py-2 text-xs shadow-sm z-40">
-        <div class="max-w-[1600px] mx-auto flex items-center justify-between gap-2 flex-wrap">
-            <div class="flex items-center gap-2 min-w-0 flex-1">
-                <span class="text-base shrink-0">📱</span>
-                <span id="pwaInstallDesc" class="leading-snug">將「116門診預班」加入手機主畫面，Android / iOS 皆可像原生 App 一樣全螢幕即時連動！</span>
+    <!-- Android / iOS 首頁「安裝並建立桌面捷徑」導覽條（從桌面捷徑開啟後會自動隱藏） -->
+    <div id="pwaInstallBanner" class="hidden bg-gradient-to-r from-teal-700 to-emerald-700 text-white px-2.5 py-1.5 text-xs shadow-sm z-40">
+        <div class="max-w-[1600px] mx-auto flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                <span class="text-sm shrink-0">📱</span>
+                <span id="pwaInstallDesc" class="leading-tight font-semibold truncate">建立手機桌面捷徑，下次一點直接開啟預班</span>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-                <button id="btnPwaInstallAction" type="button" class="px-2.5 py-1 rounded-lg bg-white text-teal-800 font-bold text-xs shadow-xs active:scale-95 transition">📲 加入主畫面</button>
-                <button id="btnPwaInstallDismiss" type="button" class="px-2 py-1 rounded-lg bg-teal-800/80 hover:bg-teal-900 text-teal-100 text-xs">稍後</button>
+                <button id="btnPwaInstallAction" type="button" class="px-2.5 py-1 rounded-lg bg-white text-teal-900 font-extrabold text-xs shadow-xs active:scale-95 transition whitespace-nowrap">📲 安裝並建立桌面捷徑</button>
+                <button id="btnPwaInstallDismiss" type="button" title="暫時隱藏" class="px-1.5 py-1 rounded-lg bg-teal-900/50 hover:bg-teal-900 text-teal-100 text-xs font-bold">✕</button>
             </div>
         </div>
     </div>
@@ -426,10 +426,13 @@
                             </div>
                         </div>
                     </div>
-                    <!-- 手機快速按鈕（字級＋全螢幕） -->
+                    <!-- 手機快速按鈕（桌面捷徑＋字級＋全螢幕） -->
                     <div class="flex sm:hidden items-center gap-1 shrink-0">
+                        <button id="btnOpenShortcutModal" type="button" title="安裝並建立手機桌面捷徑" class="hidden px-2 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold active:scale-95 transition whitespace-nowrap">
+                            📲捷徑
+                        </button>
                         <button id="btnFontSizeCycleMobile" type="button" class="px-2 py-1 rounded-lg bg-amber-50 text-amber-900 border border-amber-300 text-[11px] font-bold active:scale-95 transition whitespace-nowrap">
-                            <span id="fontSizeLabelMobile">字:大</span>
+                            <span id="fontSizeLabelMobile">字:標準</span>
                         </button>
                         <button id="btnToggleFullscreenMobile" type="button" class="px-2 py-1 rounded-lg bg-teal-600 text-white text-[11px] font-bold active:scale-95 transition whitespace-nowrap">
                             ⛶全螢幕
@@ -805,6 +808,41 @@
                 </div>
                 <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 text-[11px] text-slate-600 leading-relaxed">
                     🔒 為保護同仁預班資料，系統已停用密碼記憶功能。<strong>首次使用</strong>請先設定 4～8 位數字密碼；<strong>張展宜</strong>為管理者（預設密碼 8888）。
+                </div>
+                <button id="btnIdentityShortcut" type="button" class="hidden w-full min-h-[44px] px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border-2 border-emerald-400 font-extrabold text-sm flex items-center justify-center gap-1.5 active:scale-95 transition">
+                    📲 安裝並建立手機桌面捷徑
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== Modal：安裝並建立手機桌面捷徑引導視窗 ==================== -->
+    <div id="shortcutGuideModal" class="fixed inset-0 z-[55] hidden items-end sm:items-center justify-center bg-slate-900/55 backdrop-blur-xs p-0 sm:p-4">
+        <div class="bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl border border-teal-200 w-full max-w-md overflow-hidden animate-sheet-up pb-safe-bottom sm:pb-0">
+            <div class="bg-gradient-to-r from-teal-700 to-emerald-700 text-white px-4 py-3 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                    <img src="./icons/icon-192.png" alt="116門診預班" class="w-9 h-9 rounded-xl bg-white p-0.5 shadow-sm shrink-0">
+                    <div class="min-w-0">
+                        <h3 id="shortcutGuideTitle" class="font-extrabold text-base leading-tight truncate">📲 安裝並建立桌面捷徑</h3>
+                        <p class="text-[11px] text-teal-100 mt-0.5">在手機桌面建立「116門診預班」圖示</p>
+                    </div>
+                </div>
+                <button id="btnCloseShortcutModal" type="button" class="p-1.5 rounded-lg text-teal-100 hover:bg-white/15 transition shrink-0" title="關閉">✕</button>
+            </div>
+            <div class="p-4 space-y-3 max-h-[75dvh] overflow-y-auto">
+                <div id="shortcutNativeInstallRow" class="hidden">
+                    <button id="btnModalNativeInstall" type="button" class="w-full min-h-[48px] px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-extrabold text-base shadow-md active:scale-95 transition">
+                        ⚡ 立即一鍵安裝到手機桌面
+                    </button>
+                </div>
+                <div id="shortcutGuideBody" class="space-y-2.5 text-sm text-slate-800 leading-relaxed"></div>
+                <div class="pt-1 flex items-center gap-2">
+                    <button id="btnCopyShortcutUrl" type="button" class="flex-1 min-h-[42px] px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-bold text-xs sm:text-sm active:scale-95 transition">
+                        📋 複製本頁網址
+                    </button>
+                    <button id="btnCloseShortcutModalFooter" type="button" class="min-h-[42px] px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-extrabold text-sm active:scale-95 transition">
+                        我知道了
+                    </button>
                 </div>
             </div>
         </div>
@@ -5214,31 +5252,179 @@ function doPost(e) {
             if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
                 navigator.serviceWorker.register('./sw.js').catch(() => {});
             }
+            initMobileShortcutFeature();
             
-            // Android Chrome 原生 PWA 加入桌面提示
-            let deferredPrompt = null;
+            // Android 專屬初始化：桌面捷徑由 initMobileShortcutFeature() 統一接管
+
+        }
+
+        function initMobileShortcutFeature() {
+            if (PLATFORM_EDITION === 'pc') return;
+
+            const isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+                || window.navigator.standalone === true;
             const banner = document.getElementById('pwaInstallBanner');
+            const headerBtn = document.getElementById('btnOpenShortcutModal');
+            const idBtn = document.getElementById('btnIdentityShortcut');
             const actionBtn = document.getElementById('btnPwaInstallAction');
             const dismissBtn = document.getElementById('btnPwaInstallDismiss');
-            if (dismissBtn && banner) dismissBtn.addEventListener('click', () => banner.classList.add('hidden'));
-            window.addEventListener('beforeinstallprompt', (e) => {
-                e.preventDefault();
-                deferredPrompt = e;
-                if (banner) banner.classList.remove('hidden');
-            });
-            if (actionBtn) {
-                actionBtn.addEventListener('click', async () => {
-                    if (deferredPrompt) {
-                        deferredPrompt.prompt();
-                        try { await deferredPrompt.userChoice; } catch (_) {}
-                        deferredPrompt = null;
-                        if (banner) banner.classList.add('hidden');
-                    } else {
-                        showToast('請點 Chrome 右上角「⋮」→「加到主畫面」即可全螢幕開啟！', 'info');
-                    }
-                });
+            const modal = document.getElementById('shortcutGuideModal');
+            const titleEl = document.getElementById('shortcutGuideTitle');
+            const bodyEl = document.getElementById('shortcutGuideBody');
+            const nativeRow = document.getElementById('shortcutNativeInstallRow');
+            const nativeBtn = document.getElementById('btnModalNativeInstall');
+
+            let deferredInstallPrompt = null;
+
+            const hideAllShortcutTriggers = () => {
+                banner?.classList.add('hidden');
+                headerBtn?.classList.add('hidden');
+                idBtn?.classList.add('hidden');
+            };
+
+            if (isStandalone) {
+                hideAllShortcutTriggers();
+                return;
             }
 
+            // Show unmistakable shortcut banner at top + button in login modal; header 📲捷徑 shows if banner dismissed
+            banner?.classList.remove('hidden');
+            idBtn?.classList.remove('hidden');
+
+            const closeGuide = () => {
+                modal?.classList.add('hidden');
+                modal?.classList.remove('flex');
+            };
+
+            const renderGuideContent = () => {
+                const ua = navigator.userAgent || '';
+                const isInApp = /Line\/|FBAN|FBAV|Instagram|MicroMessenger/i.test(ua);
+                const isIOS = PLATFORM_EDITION === 'ios';
+                const isSafari = isIOS && /Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS|Line\//i.test(ua);
+
+                if (nativeRow) {
+                    nativeRow.classList.toggle('hidden', !deferredInstallPrompt);
+                }
+
+                if (isIOS) {
+                    if (titleEl) titleEl.textContent = '🍎 iPhone / iPad 建立桌面捷徑';
+                    let html = '';
+                    if (!isSafari) {
+                        html += `
+                            <div class="p-3 rounded-xl bg-amber-50 border-2 border-amber-300 text-amber-950 text-xs sm:text-sm font-bold leading-relaxed">
+                                ⚠️ iPhone 必須使用 <strong>Safari 瀏覽器</strong>才能建立桌面捷徑！<br>
+                                請點畫面角落「用 Safari 開啟」，或按下方「複製本頁網址」貼到 Safari 開啟。
+                            </div>
+                        `;
+                    }
+                    html += `
+                        <ol class="space-y-2.5 text-sm font-semibold text-slate-800">
+                            <li class="flex items-start gap-2.5 p-2.5 rounded-xl bg-teal-50/70 border border-teal-200">
+                                <span class="w-6 h-6 rounded-full bg-teal-700 text-white font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">1</span>
+                                <span>點擊 Safari 畫面最下方的 <strong>「分享」按鈕</strong>（方框與向上箭頭圖示 <strong>⬆️</strong>）。</span>
+                            </li>
+                            <li class="flex items-start gap-2.5 p-2.5 rounded-xl bg-teal-50/70 border border-teal-200">
+                                <span class="w-6 h-6 rounded-full bg-teal-700 text-white font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">2</span>
+                                <span>選單往下滑，點選 <strong>「加入主畫面」</strong>（旁邊有 <strong>➕</strong> 圖示）。</span>
+                            </li>
+                            <li class="flex items-start gap-2.5 p-2.5 rounded-xl bg-teal-50/70 border border-teal-200">
+                                <span class="w-6 h-6 rounded-full bg-teal-700 text-white font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">3</span>
+                                <span>點右上角 <strong>「新增」</strong>，桌面即刻建立 <strong>「116門診預班」</strong> 捷徑圖示！</span>
+                            </li>
+                        </ol>
+                    `;
+                    if (bodyEl) bodyEl.innerHTML = html;
+                } else {
+                    if (titleEl) titleEl.textContent = '🤖 Android 安裝並建立桌面捷徑';
+                    let html = '';
+                    if (isInApp) {
+                        html += `
+                            <div class="p-3 rounded-xl bg-amber-50 border-2 border-amber-300 text-amber-950 text-xs sm:text-sm font-bold leading-relaxed">
+                                ⚠️ 您目前在 LINE／App 內建瀏覽器中，無法直接建立桌面捷徑！<br>
+                                請點右上角 <strong>「⋮」→「使用預設瀏覽器開啟（Chrome）」</strong>，或按下方複製網址貼到 Chrome。
+                            </div>
+                        `;
+                    }
+                    html += `
+                        <ol class="space-y-2.5 text-sm font-semibold text-slate-800">
+                            <li class="flex items-start gap-2.5 p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200">
+                                <span class="w-6 h-6 rounded-full bg-emerald-700 text-white font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">1</span>
+                                <span>點擊 Chrome 瀏覽器右上角的 <strong>「⋮」（三個點選單）</strong>。</span>
+                            </li>
+                            <li class="flex items-start gap-2.5 p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200">
+                                <span class="w-6 h-6 rounded-full bg-emerald-700 text-white font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">2</span>
+                                <span>點選 <strong>「加到主畫面」</strong> 或 <strong>「安裝應用程式」</strong>。</span>
+                            </li>
+                            <li class="flex items-start gap-2.5 p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200">
+                                <span class="w-6 h-6 rounded-full bg-emerald-700 text-white font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">3</span>
+                                <span>按 <strong>「安裝／新增」</strong>，手機桌面即刻出現 <strong>「116門診預班」</strong> 捷徑圖示！</span>
+                            </li>
+                        </ol>
+                    `;
+                    if (bodyEl) bodyEl.innerHTML = html;
+                }
+            };
+
+            const triggerNativeInstall = async () => {
+                if (!deferredInstallPrompt) return false;
+                try {
+                    deferredInstallPrompt.prompt();
+                    const choice = await deferredInstallPrompt.userChoice;
+                    deferredInstallPrompt = null;
+                    if (choice && choice.outcome === 'accepted') {
+                        closeGuide();
+                        hideAllShortcutTriggers();
+                        showToast('✅ 已建立「116門診預班」桌面捷徑！', 'success');
+                    }
+                    return true;
+                } catch (_) {
+                    deferredInstallPrompt = null;
+                    return false;
+                }
+            };
+
+            const openShortcutAction = async () => {
+                if (PLATFORM_EDITION === 'android' && deferredInstallPrompt) {
+                    const handled = await triggerNativeInstall();
+                    if (handled) return;
+                }
+                renderGuideContent();
+                modal?.classList.remove('hidden');
+                modal?.classList.add('flex');
+            };
+
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                deferredInstallPrompt = e;
+                if (actionBtn) actionBtn.textContent = '📲 一鍵安裝桌面捷徑';
+            });
+            window.addEventListener('appinstalled', () => {
+                deferredInstallPrompt = null;
+                closeGuide();
+                hideAllShortcutTriggers();
+                showToast('✅ 已成功安裝到手機桌面！', 'success');
+            });
+
+            dismissBtn?.addEventListener('click', () => {
+                banner?.classList.add('hidden');
+                headerBtn?.classList.remove('hidden');
+            });
+            actionBtn?.addEventListener('click', openShortcutAction);
+            headerBtn?.addEventListener('click', openShortcutAction);
+            idBtn?.addEventListener('click', openShortcutAction);
+            nativeBtn?.addEventListener('click', triggerNativeInstall);
+            document.getElementById('btnCloseShortcutModal')?.addEventListener('click', closeGuide);
+            document.getElementById('btnCloseShortcutModalFooter')?.addEventListener('click', closeGuide);
+            modal?.addEventListener('click', (e) => { if (e.target === modal) closeGuide(); });
+            document.getElementById('btnCopyShortcutUrl')?.addEventListener('click', async () => {
+                const url = window.location.href.split('#')[0];
+                try {
+                    await navigator.clipboard.writeText(url);
+                    showToast('✅ 已複製網址！可直接貼到 Chrome／Safari 開啟', 'success');
+                } catch (_) {
+                    window.prompt('請複製以下網址：', url);
+                }
+            });
         }
 
         function startApp() {

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nursing-schedule-116-v11.2-3platform';
+const CACHE_NAME = 'nursing-schedule-116-v11.3-3platform';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -6,6 +6,8 @@ const CORE_ASSETS = [
   './android.html',
   './ios.html',
   './manifest.webmanifest',
+  './manifest-android.webmanifest',
+  './manifest-ios.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
