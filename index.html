@@ -59,10 +59,15 @@
             padding-right: env(safe-area-inset-right);
         }
 
-        /* 防止 iOS Safari 點擊輸入框與選單時自動放大畫面 */
+        /* 防止 iOS Safari 點擊輸入框與選單時自動放大畫面；手機版隱藏重複的管理者文字橫幅以騰出班表空間 */
         @media (max-width: 767px) {
             input, select, textarea {
                 font-size: 16px !important;
+            }
+        }
+        @media (max-width: 639px) {
+            #managerModeBanner {
+                display: none !important;
             }
         }
 
@@ -177,17 +182,34 @@
         html.font-mode-large    { font-size: 18px; }
         html.font-mode-xlarge   { font-size: 20px; }
 
-        /* 大字／特大字模式下確保手機表格與月曆維持清晰高對比 */
-        html.font-mode-large .cal-date-num { font-size: 1.05rem; }
-        html.font-mode-xlarge .cal-date-num { font-size: 1.18rem; }
-        html.font-mode-large .cal-shift-chip { font-size: 0.8rem; line-height: 1.2; padding: 2px 4px; }
-        html.font-mode-xlarge .cal-shift-chip { font-size: 0.88rem; line-height: 1.25; padding: 3px 4px; }
-        html.font-mode-large .tbl-shift-chip { font-size: 0.88rem; min-width: 48px; height: 2.25rem; }
-        html.font-mode-xlarge .tbl-shift-chip { font-size: 0.96rem; min-width: 54px; height: 2.5rem; }
+        /* 大字／特大字模式下確保手機表格與月曆（日期與名字）維持超大清晰高對比 */
+        html.font-mode-large .cal-date-num { font-size: 1.12rem; }
+        html.font-mode-xlarge .cal-date-num { font-size: 1.24rem; }
+        html.font-mode-large .cal-shift-chip { font-size: 0.86rem; line-height: 1.2; padding: 3px 4px; }
+        html.font-mode-xlarge .cal-shift-chip { font-size: 0.94rem; line-height: 1.25; padding: 4px 4px; }
+        html.font-mode-large .tbl-staff-name { font-size: 1.02rem; }
+        html.font-mode-xlarge .tbl-staff-name { font-size: 1.12rem; }
+        html.font-mode-large .tbl-date-num { font-size: 1.05rem; }
+        html.font-mode-xlarge .tbl-date-num { font-size: 1.16rem; }
+        html.font-mode-large .tbl-shift-chip { font-size: 0.92rem; min-width: 48px; height: 2.3rem; }
+        html.font-mode-xlarge .tbl-shift-chip { font-size: 1rem; min-width: 54px; height: 2.55rem; }
 
-        /* 簡易大按鍵觸控區保證 */
+        /* 全螢幕看班表時再放大姓名、日期與班別清晰度 */
+        body.is-fullscreen-view .tbl-staff-name { font-size: 1.08rem; }
+        body.is-fullscreen-view .tbl-date-num { font-size: 1.1rem; }
+        body.is-fullscreen-view .tbl-shift-chip { font-size: 0.96rem; min-width: 50px; height: 2.4rem; }
+        body.is-fullscreen-view .cal-date-num { font-size: 1.2rem; }
+        body.is-fullscreen-view .cal-shift-chip { font-size: 0.92rem; }
+
+        /* 緊湊按鈕基礎樣式（保留足夠點擊區，不浪費高度） */
         .senior-btn {
-            min-height: 44px;
+            min-height: 36px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .compact-btn {
+            min-height: 32px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
@@ -297,199 +319,196 @@
         }
     </style>
 </head>
-<body class="bg-[#f8fbfb] text-slate-800 flex flex-col selection:bg-teal-100 selection:text-teal-900 pb-[78px]">
-    <!-- 全螢幕專屬精簡控制列（進入全螢幕時顯示，保留最大可視畫面） -->
-    <div id="fullscreenTopBar" class="hidden sticky top-0 z-40 bg-teal-800 text-white px-2 py-1.5 items-center justify-between gap-1 shadow-md overflow-x-auto no-scrollbar">
+<body class="bg-[#f8fbfb] text-slate-800 flex flex-col selection:bg-teal-100 selection:text-teal-900 pb-[58px]">
+    <!-- 全螢幕專屬極簡控制列（進入全螢幕時只留 38px 單條，95% 版面留給超大清晰班表） -->
+    <div id="fullscreenTopBar" class="hidden sticky top-0 z-40 bg-teal-800 text-white px-2 py-1 items-center justify-between gap-1 shadow-md overflow-x-auto no-scrollbar">
         <div class="flex items-center gap-1 shrink-0">
-            <button id="btnFsPrevMonth" type="button" class="px-2 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-600 text-white font-extrabold text-xs active:scale-95 transition shrink-0" title="上個月">◀</button>
+            <button id="btnFsPrevMonth" type="button" class="px-2 py-1 rounded-md bg-teal-700 hover:bg-teal-600 text-white font-extrabold text-xs active:scale-95 transition shrink-0" title="上個月">◀</button>
             <span id="fsMonthLabel" class="font-extrabold text-xs sm:text-sm whitespace-nowrap px-0.5 shrink-0">116/1月</span>
-            <button id="btnFsNextMonth" type="button" class="px-2 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-600 text-white font-extrabold text-xs active:scale-95 transition shrink-0" title="下個月">▶</button>
+            <button id="btnFsNextMonth" type="button" class="px-2 py-1 rounded-md bg-teal-700 hover:bg-teal-600 text-white font-extrabold text-xs active:scale-95 transition shrink-0" title="下個月">▶</button>
         </div>
         <div class="flex items-center gap-1 shrink-0">
-            <button id="btnFsToggleView" type="button" class="px-2 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white font-extrabold text-xs whitespace-nowrap shrink-0 active:scale-95 transition">📋班表</button>
-            <button id="btnFsFontCycle" type="button" class="px-2 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white font-extrabold text-xs whitespace-nowrap shrink-0 active:scale-95 transition">字:大</button>
-            <button id="btnExitFullscreen" type="button" class="px-2.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs whitespace-nowrap shrink-0 shadow-xs active:scale-95 transition">✕退出</button>
+            <button id="btnFsToggleView" type="button" class="px-2 py-1 rounded-md bg-white/15 hover:bg-white/25 text-white font-extrabold text-xs whitespace-nowrap shrink-0 active:scale-95 transition">📋班表</button>
+            <button id="btnFsFontCycle" type="button" class="px-2 py-1 rounded-md bg-white/15 hover:bg-white/25 text-white font-extrabold text-xs whitespace-nowrap shrink-0 active:scale-95 transition">字:大</button>
+            <button id="btnExitFullscreen" type="button" class="px-2.5 py-1 rounded-md bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs whitespace-nowrap shrink-0 shadow-xs active:scale-95 transition">✕退出</button>
         </div>
     </div>
 
     <!-- Android / iOS 安裝成桌面全螢幕 App 引導條 -->
-    <div id="pwaInstallBanner" class="hidden bg-teal-700 text-white px-3 py-2 text-sm shadow-sm z-40">
+    <div id="pwaInstallBanner" class="hidden bg-teal-700 text-white px-2.5 py-1.5 text-xs shadow-sm z-40">
         <div class="max-w-[1600px] mx-auto flex items-center justify-between gap-2 flex-wrap">
-            <div class="flex items-center gap-2 min-w-0 flex-1">
-                <span class="text-base shrink-0">📱</span>
+            <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                <span class="shrink-0">📱</span>
                 <span id="pwaInstallDesc" class="leading-snug font-medium">將「116門診預班」加入手機主畫面，點開即可全螢幕使用！</span>
             </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-                <button id="btnPwaInstallAction" type="button" class="px-3 py-1.5 rounded-lg bg-white text-teal-900 font-extrabold text-xs sm:text-sm shadow-xs active:scale-95 transition">📲 加到桌面</button>
-                <button id="btnPwaInstallDismiss" type="button" class="px-2.5 py-1.5 rounded-lg bg-teal-800/80 hover:bg-teal-900 text-teal-100 text-xs sm:text-sm">稍後</button>
+            <div class="flex items-center gap-1 shrink-0">
+                <button id="btnPwaInstallAction" type="button" class="px-2.5 py-1 rounded-md bg-white text-teal-900 font-extrabold text-xs shadow-xs active:scale-95 transition">📲 加到桌面</button>
+                <button id="btnPwaInstallDismiss" type="button" class="px-2 py-1 rounded-md bg-teal-800/80 hover:bg-teal-900 text-teal-100 text-xs">稍後</button>
             </div>
         </div>
     </div>
 
-    <!-- ==================== 頂部導覽列（手機長輩友善精簡大按鍵版） ==================== -->
-    <header id="mainTopHeader" class="bg-white/95 backdrop-blur-xs text-slate-900 border-b-2 border-teal-200 shadow-2xs sticky top-0 z-30">
-        <div class="max-w-[1600px] mx-auto px-2.5 sm:px-5 py-2">
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                <!-- 第一列：標題 ＋ 快捷「字體大小」與「全螢幕」大按鈕 -->
-                <div class="flex items-center justify-between gap-2 min-w-0">
-                    <div class="flex items-center gap-2 min-w-0">
-                        <div class="w-8 h-8 rounded-xl bg-teal-600 text-white flex items-center justify-center font-extrabold text-xs shrink-0 shadow-2xs">
+    <!-- ==================== 頂部導覽列（極簡省空間，把畫面留給月曆與班表） ==================== -->
+    <header id="mainTopHeader" class="bg-white/95 backdrop-blur-xs text-slate-900 border-b border-teal-200 shadow-2xs sticky top-0 z-30">
+        <div class="max-w-[1600px] mx-auto px-2 sm:px-4 py-1">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+                <!-- 第一列：精簡標題 ＋ 同步狀態 ＋ 縮小精巧的「字體」與「全螢幕」鈕 -->
+                <div class="flex items-center justify-between gap-1.5 min-w-0">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                        <div class="w-6 h-6 rounded-md bg-teal-600 text-white flex items-center justify-center font-extrabold text-[10px] shrink-0">
                             116
                         </div>
-                        <div class="min-w-0">
-                            <div class="flex items-center gap-1.5">
-                                <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-tight text-slate-900 truncate">
-                                    116門診預班
-                                </h1>
-                                <span class="hidden sm:inline-block px-1.5 py-0.5 rounded-md text-[11px] font-extrabold bg-teal-600 text-white shrink-0">手機大字版</span>
-                            </div>
-                            <div class="flex items-center gap-1.5 text-xs text-slate-600">
-                                <span id="headerYearLabel" class="hidden sm:inline">民國116年（2027年）</span>
-                                <span class="hidden sm:inline">•</span>
-                                <span id="syncStatusBadge" title="操作後自動存檔與同步（點擊可立即重新同步）" class="inline-flex items-center gap-1 text-teal-800 font-semibold cursor-pointer hover:underline truncate">
-                                    <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
-                                    <span class="truncate">自動存檔中...</span>
-                                </span>
-                            </div>
+                        <div class="min-w-0 flex items-center gap-1.5">
+                            <h1 class="text-sm sm:text-base font-extrabold tracking-tight leading-none text-slate-900 whitespace-nowrap">
+                                116預班
+                            </h1>
+                            <span id="headerYearLabel" class="hidden sm:inline text-xs text-slate-500">民國116年（2027年）</span>
+                            <span id="syncStatusBadge" title="操作後自動存檔與同步（點擊可立即重新同步）" class="inline-flex items-center gap-1 text-[11px] text-teal-800 font-semibold cursor-pointer hover:underline truncate">
+                                <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
+                                <span class="truncate">同步中...</span>
+                            </span>
                         </div>
                     </div>
 
-                    <!-- 右側快捷大按鍵：字體大小 ＋ 全螢幕 -->
-                    <div class="flex items-center gap-1.5 shrink-0">
-                        <button id="btnFontSizeCycle" type="button" title="切換字體大小（標準／大字／特大）" class="senior-btn px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-950 border-2 border-amber-300 text-xs sm:text-sm font-extrabold active:scale-95 transition whitespace-nowrap">
-                            🔎 <span id="fontSizeLabel">字：大</span>
+                    <!-- 右側緊湊控制：字體 ＋ 全螢幕 -->
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button id="btnFontSizeCycle" type="button" title="切換字體大小（標準／大字／特大）" class="compact-btn px-2 py-0.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300 text-[11px] font-extrabold active:scale-95 transition whitespace-nowrap">
+                            <span id="fontSizeLabel">字：大</span>
                         </button>
-                        <button id="btnToggleFullscreen" type="button" title="全螢幕顯示，畫面文字更大更清楚" class="senior-btn px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-extrabold shadow-xs active:scale-95 transition whitespace-nowrap">
+                        <button id="btnToggleFullscreen" type="button" title="全螢幕放大檢視班表，字更大更清楚" class="compact-btn px-2.5 py-0.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-[11px] font-extrabold shadow-2xs active:scale-95 transition whitespace-nowrap">
                             ⛶ <span id="fullscreenBtnLabel">全螢幕</span>
                         </button>
                     </div>
                 </div>
 
-                <!-- 第二列（手機）／右側（電腦）：身分選單＋驗證狀態 -->
-                <div class="flex items-center gap-1.5">
-                    <div class="flex items-center bg-teal-50 border-2 border-teal-300 rounded-xl px-2.5 py-1.5 flex-1 sm:flex-initial min-w-0">
-                        <span class="text-xs sm:text-sm text-teal-900 font-extrabold mr-1 whitespace-nowrap">身分：</span>
-                        <select id="userRoleSelect" class="bg-transparent text-slate-900 text-sm sm:text-base font-extrabold focus:outline-none cursor-pointer w-full sm:w-auto truncate">
-                            <!-- 由 JS 動態填入 -->
-                        </select>
-                        <span id="identityVerifiedBadge" class="ml-1.5 px-2 py-0.5 rounded-lg text-xs font-extrabold bg-red-100 text-red-800 whitespace-nowrap shrink-0">
-                            🔒 未登入
-                        </span>
-                    </div>
+                <!-- 第二列（手機極簡單條）／右側（電腦）：身分選單＋驗證狀態 -->
+                <div class="flex items-center bg-teal-50/90 border border-teal-200 rounded-lg px-2 py-0.5 sm:w-auto min-w-0">
+                    <span class="text-[11px] text-teal-900 font-bold mr-1 whitespace-nowrap">身分:</span>
+                    <select id="userRoleSelect" class="bg-transparent text-slate-900 text-xs font-extrabold focus:outline-none cursor-pointer flex-1 sm:flex-initial min-w-0 truncate">
+                        <!-- 由 JS 動態填入 -->
+                    </select>
+                    <span id="identityVerifiedBadge" class="ml-1 px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-red-100 text-red-800 whitespace-nowrap shrink-0">
+                        🔒 未登入
+                    </span>
                 </div>
             </div>
         </div>
     </header>
 
-    <!-- ==================== 主要內容區 ==================== -->
-    <main id="mainContentArea" class="flex-1 max-w-[1600px] w-full mx-auto px-2 sm:px-5 py-2 space-y-2">
+    <!-- ==================== 主要內容區（縮減外距，把最大可視面積留給月曆／班表） ==================== -->
+    <main id="mainContentArea" class="flex-1 max-w-[1600px] w-full mx-auto px-1.5 sm:px-4 py-1 space-y-1">
 
-        <!-- 0. 管理者專屬識別橫幅（僅張展宜通過密碼驗證後顯示） -->
-        <section id="managerModeBanner" class="hidden bg-gradient-to-r from-amber-50 via-teal-50 to-sky-50 border-2 border-amber-300 rounded-xl px-3 py-2 flex items-center justify-between gap-2 shadow-2xs">
-            <div class="flex items-center gap-2 min-w-0">
-                <span class="px-2 py-0.5 rounded-lg bg-amber-500 text-white text-xs font-extrabold shrink-0">👑 管理者</span>
-                <span class="text-xs sm:text-sm font-bold text-slate-900 truncate">管理者 張展宜：可編輯全體班表、設定公告與匯出 Excel</span>
+        <!-- 0. 管理者專屬識別橫幅（手機端隱藏省空間，電腦寬螢幕顯示） -->
+        <section id="managerModeBanner" class="hidden sm:flex bg-gradient-to-r from-amber-50 via-teal-50 to-sky-50 border border-amber-300 rounded-lg px-2.5 py-1 items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 min-w-0">
+                <span class="px-1.5 py-0.5 rounded bg-amber-500 text-white text-[11px] font-extrabold shrink-0">👑 管理者</span>
+                <span class="text-xs font-bold text-slate-900 truncate">管理者 張展宜：可編輯全體班表、設定公告與匯出 Excel</span>
             </div>
         </section>
 
-        <!-- 1. 門診預班表規則（可展開收合） -->
-        <section id="rulesSection" class="bg-teal-50/70 border border-teal-200 rounded-xl overflow-hidden transition-all">
-            <button id="btnToggleRules" type="button" class="w-full px-3 py-1.5 flex items-center justify-between text-left hover:bg-teal-100/60 transition cursor-pointer">
-                <div class="flex items-center gap-1.5 text-xs font-semibold text-teal-900 min-w-0">
-                    <svg class="w-3.5 h-3.5 text-teal-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                    </svg>
-                    <span class="truncate">正職每月上限 5 天（兼職不設限）• 每日預休上限 2 人 • 有預約先給班</span>
+        <!-- 1. 規則與當月重要事項公告（極精簡合併區，省出大量垂直空間給班表） -->
+        <div class="space-y-1">
+            <section id="rulesSection" class="bg-teal-50/70 border border-teal-200/80 rounded-lg overflow-hidden transition-all">
+                <button id="btnToggleRules" type="button" class="w-full px-2 py-1 flex items-center justify-between text-left hover:bg-teal-100/60 transition cursor-pointer">
+                    <div class="flex items-center gap-1 text-[11px] font-semibold text-teal-900 min-w-0">
+                        <span class="truncate">📌 正職5天(兼職不限) • 每日限2人 • 先約先給</span>
+                    </div>
+                    <span class="inline-flex items-center gap-0.5 text-[10px] font-bold text-teal-800 bg-white px-1.5 py-0.5 rounded border border-teal-200 shrink-0 ml-1">
+                        <span id="rulesToggleText">規則</span>
+                        <svg id="rulesToggleIcon" class="w-3 h-3 text-teal-600 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path>
+                        </svg>
+                    </span>
+                </button>
+                <div id="rulesDetailPanel" class="hidden px-3 pb-2 pt-1 border-t border-teal-200/60 text-xs text-slate-700 bg-white/90">
+                    <ol class="list-decimal list-inside space-y-1 mt-1">
+                        <li><strong class="text-slate-900">正職人員每月可預班天數為 5 天</strong>（除 <span class="text-teal-700 font-medium">旅遊、公假、喪假、手術</span> 外不計入；<strong class="text-indigo-700">兼職人員預班不設限 5 天</strong>）。</li>
+                        <li><strong class="text-slate-900">每日可預休人數上限 2 人（含兼職）</strong>（第 3 人不給班，系統自動標紅字並顯示警告語）。</li>
+                        <li><strong class="text-slate-900">國定假日正職人員輪休</strong>（請同仁自行協調）。</li>
+                        <li><strong class="text-slate-900">有預約先給班原則</strong>（預休請點選 <span class="font-bold text-teal-800">O</span>，系統自動記錄填寫時間戳記以供查詢先後順序）。</li>
+                    </ol>
                 </div>
-                <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-teal-700 bg-white px-2 py-0.5 rounded-lg border border-teal-200 shrink-0 ml-2">
-                    <span id="rulesToggleText">展開規則</span>
-                    <svg id="rulesToggleIcon" class="w-3.5 h-3.5 text-teal-600 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path>
-                    </svg>
-                </span>
-            </button>
-            <div id="rulesDetailPanel" class="hidden px-3.5 pb-2.5 pt-1 border-t border-teal-200/60 text-xs text-slate-700 bg-white/80">
-                <ol class="list-decimal list-inside space-y-1 mt-1">
-                    <li><strong class="text-slate-900">正職人員每月可預班天數為 5 天</strong>（除 <span class="text-teal-700 font-medium">旅遊、公假、喪假、手術</span> 外不計入；<strong class="text-indigo-700">兼職人員預班不設限 5 天</strong>）。</li>
-                    <li><strong class="text-slate-900">每日可預休人數上限 2 人（含兼職）</strong>（第 3 人不給班，系統自動標紅字並顯示警告語）。</li>
-                    <li><strong class="text-slate-900">國定假日正職人員輪休</strong>（請同仁自行協調）。</li>
-                    <li><strong class="text-slate-900">有預約先給班原則</strong>（預休請點選 <span class="font-bold text-teal-800">O（休假）</span>，系統自動記錄填寫時間戳記以供查詢先後順序）。</li>
-                </ol>
-            </div>
-        </section>
+            </section>
 
-        <!-- 1.5 當月重要事項公告區塊（全體同仁與管理者皆可檢視） -->
-        <section id="monthlyAnnouncementsSection" class="bg-gradient-to-r from-amber-50/90 via-white to-teal-50/60 border border-amber-200/90 rounded-xl px-3 py-2 shadow-2xs space-y-1.5">
-            <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-1.5 min-w-0">
-                    <span class="text-sm shrink-0">📢</span>
-                    <h2 id="monthlyAnnouncementTitle" class="text-xs sm:text-sm font-bold text-slate-800 truncate">116年 1月 重要事項公告</h2>
+            <!-- 1.5 當月重要事項公告區塊（精簡小條，無公告時單行收合不佔位） -->
+            <section id="monthlyAnnouncementsSection" class="bg-amber-50/70 border border-amber-200 rounded-lg px-2 py-1 space-y-1">
+                <div class="flex items-center justify-between gap-1.5">
+                    <div class="flex items-center gap-1 min-w-0">
+                        <span class="text-xs shrink-0">📢</span>
+                        <h2 id="monthlyAnnouncementTitle" class="text-[11px] font-bold text-slate-800 truncate">116年 1月 公告</h2>
+                    </div>
+                    <span id="monthlyAnnouncementCountBadge" class="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-amber-100 text-amber-900 border border-amber-200 shrink-0">0 則</span>
                 </div>
-                <span id="monthlyAnnouncementCountBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-200 shrink-0">0 則</span>
-            </div>
-            <div id="monthlyAnnouncementList" class="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
-                <span>本月尚無重要事項或會議公告</span>
-            </div>
-        </section>
+                <div id="monthlyAnnouncementList" class="hidden flex-wrap items-center gap-1 text-[11px] text-slate-600">
+                    <span>本月尚無公告</span>
+                </div>
+            </section>
+        </div>
 
-        <!-- 2. 當月資訊、視圖切換與管理者控制列（大按鍵好點擊） -->
-        <section id="monthToolbarSection" class="bg-white rounded-xl shadow-2xs border-2 border-slate-200 px-2.5 py-2 flex flex-col md:flex-row md:items-center justify-between gap-2">
-            <!-- 左側：單月切換、本月休假、鎖定徽章 -->
-            <div class="flex flex-wrap items-center justify-between sm:justify-start gap-2">
-                <div class="flex items-center gap-1.5">
-                    <button id="btnPrevMonthQuick" type="button" title="上個月" class="senior-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-teal-100 text-slate-900 border border-slate-300 font-extrabold text-sm transition active:scale-95">
-                        ◀ 上月
+        <!-- 2. 年月、休假、視圖與功能選項列（精簡成緊湊 2 橫列，選項變小整齊不佔位） -->
+        <section id="monthToolbarSection" class="bg-white rounded-lg shadow-2xs border border-slate-200 px-2 py-1.5 space-y-1.5">
+            <!-- 第 1 列：年月切換（左）＋ 本月休假與鎖定徽章（右） -->
+            <div class="flex items-center justify-between gap-1.5">
+                <div class="flex items-center gap-1">
+                    <button id="btnPrevMonthQuick" type="button" title="上個月" class="compact-btn px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-teal-100 text-slate-900 border border-slate-300 font-extrabold text-xs transition active:scale-95">
+                        ◀
                     </button>
-                    <select id="monthQuickSelect" aria-label="選擇月份" class="senior-btn bg-teal-50/70 border-2 border-teal-300 text-base font-extrabold text-slate-900 px-2.5 py-1 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer">
+                    <select id="monthQuickSelect" aria-label="選擇月份" class="compact-btn bg-teal-50/80 border border-teal-300 text-xs sm:text-sm font-extrabold text-slate-900 px-2 py-0.5 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer">
                         <!-- 由 JS 動態生成 116年 1月 ~ 116年 12月 -->
                     </select>
-                    <button id="btnNextMonthQuick" type="button" title="下個月" class="senior-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-teal-100 text-slate-900 border border-slate-300 font-extrabold text-sm transition active:scale-95">
-                        下月 ▶
+                    <button id="btnNextMonthQuick" type="button" title="下個月" class="compact-btn px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-teal-100 text-slate-900 border border-slate-300 font-extrabold text-xs transition active:scale-95">
+                        ▶
                     </button>
                 </div>
 
-                <!-- 本月休假天數 -->
-                <div class="flex items-center gap-1 bg-slate-100 px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs sm:text-sm">
-                    <span class="font-bold text-slate-700">休假：</span>
-                    <input type="number" id="offDaysInput" min="0" max="31" class="w-12 text-center font-extrabold text-teal-900 bg-white border-2 border-teal-400 rounded-lg py-0.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 hidden">
-                    <span id="offDaysText" class="font-extrabold text-teal-900 text-sm">11</span>
-                    <span class="font-bold text-slate-700">天</span>
-                </div>
-
-                <!-- 鎖定狀態徽章 -->
-                <span id="lockStatusBadge" class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs sm:text-sm font-extrabold bg-amber-100 text-amber-900 border border-amber-300">
-                    🔒 本月已鎖定
-                </span>
-            </div>
-
-            <!-- 右側：視圖模式切換（月曆預班 / 全體班表）＋管理者專屬控制 -->
-            <div class="flex flex-wrap items-center gap-2">
-                <div class="grid grid-cols-2 w-full sm:w-auto sm:inline-flex bg-slate-100 p-1 rounded-xl border-2 border-slate-200 gap-1">
-                    <button id="btnViewCalendar" type="button" class="senior-btn px-3.5 py-1.5 rounded-lg text-sm font-extrabold transition">
-                        📅 月曆預班
-                    </button>
-                    <button id="btnViewTable" type="button" class="senior-btn px-3.5 py-1.5 rounded-lg text-sm font-extrabold transition">
-                        📋 全體班表
-                    </button>
-                </div>
-
-                <!-- 管理者專屬按鈕區（僅管理者張展宜顯示） -->
-                <div id="managerControls" class="hidden flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
-                    <button id="btnGoogleCloudSetting" type="button" class="senior-btn flex-1 sm:flex-initial gap-1 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold border-2 transition active:scale-95 bg-sky-50 text-sky-900 border-sky-300 hover:bg-sky-100">
-                        <span id="btnGoogleCloudSettingText">☁️ 雲端備份</span>
-                    </button>
-                    <button id="btnToggleLock" type="button" class="senior-btn flex-1 sm:flex-initial gap-1 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold border-2 transition active:scale-95 bg-amber-50 text-amber-900 border-amber-300 hover:bg-amber-100">
-                        <span id="btnToggleLockText">🔒 鎖定本月</span>
-                    </button>
-                    <button id="btnManageStaff" type="button" class="senior-btn flex-1 sm:flex-initial gap-1 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-teal-50 text-teal-900 border-2 border-teal-300 hover:bg-teal-100 transition active:scale-95">
-                        <span>👥 人員管理</span>
-                    </button>
+                <div class="flex items-center gap-1 shrink-0">
+                    <div class="flex items-center gap-1 bg-slate-100 px-2 py-0.5 rounded-lg border border-slate-200 text-[11px]">
+                        <span class="font-bold text-slate-600">休</span>
+                        <input type="number" id="offDaysInput" min="0" max="31" class="w-10 text-center font-extrabold text-teal-900 bg-white border border-teal-400 rounded py-0 text-xs focus:outline-none hidden">
+                        <span id="offDaysText" class="font-extrabold text-teal-900 text-xs">11</span>
+                        <span class="font-bold text-slate-600">天</span>
+                    </div>
+                    <span id="lockStatusBadge" class="hidden inline-flex items-center px-1.5 py-0.5 rounded-lg text-[10px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300">
+                        🔒已鎖
+                    </span>
                 </div>
             </div>
-        </section><!-- 4A. 手機／單手順手「月曆預班」視圖 -->
-        <section id="mobileCalendarSection" class="bg-white rounded-xl shadow-2xs border border-slate-200/90 p-2 sm:p-3 space-y-2">
+
+            <!-- 第 2 列：月曆/班表切換 ＋ 一鍵班表全螢幕 ＋ 管理者 3 顆精巧按鈕 -->
+            <div class="flex flex-wrap items-center justify-between gap-1">
+                <div class="flex items-center gap-1">
+                    <div class="inline-flex bg-slate-100 p-0.5 rounded-lg border border-slate-200 gap-0.5">
+                        <button id="btnViewCalendar" type="button" class="compact-btn px-2.5 py-0.5 rounded-md text-xs font-extrabold transition">
+                            📅月曆
+                        </button>
+                        <button id="btnViewTable" type="button" class="compact-btn px-2.5 py-0.5 rounded-md text-xs font-extrabold transition">
+                            📋班表
+                        </button>
+                    </div>
+                    <button id="btnQuickTableFullscreen" type="button" title="直接進入班表全螢幕放大檢視" class="compact-btn px-2 py-0.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-300 text-[11px] font-extrabold transition active:scale-95 whitespace-nowrap">
+                        ⛶放大班表
+                    </button>
+                </div>
+
+                <!-- 管理者專屬按鈕區（縮小精巧排成同一橫列） -->
+                <div id="managerControls" class="hidden flex items-center gap-1">
+                    <button id="btnGoogleCloudSetting" type="button" class="compact-btn px-2 py-0.5 rounded-lg text-[11px] font-bold border transition active:scale-95 bg-sky-50 text-sky-900 border-sky-300 hover:bg-sky-100 whitespace-nowrap">
+                        <span id="btnGoogleCloudSettingText">☁️雲端</span>
+                    </button>
+                    <button id="btnToggleLock" type="button" class="compact-btn px-2 py-0.5 rounded-lg text-[11px] font-bold border transition active:scale-95 bg-amber-50 text-amber-900 border-amber-300 hover:bg-amber-100 whitespace-nowrap">
+                        <span id="btnToggleLockText">🔒鎖定</span>
+                    </button>
+                    <button id="btnManageStaff" type="button" class="compact-btn px-2 py-0.5 rounded-lg text-[11px] font-bold bg-teal-50 text-teal-900 border border-teal-300 hover:bg-teal-100 transition active:scale-95 whitespace-nowrap">
+                        <span>👥人員</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4A. 手機／單手順手「月曆預班」視圖（放大日期與班別，版型寬敞清晰） -->
+        <section id="mobileCalendarSection" class="bg-white rounded-xl shadow-2xs border border-slate-200/90 p-1.5 sm:p-2.5 space-y-1.5">
             <!-- 個人額度狀態列 / 管理者總覽提示列 -->
-            <div id="personalQuotaBar" class="flex flex-wrap items-center justify-between gap-2 bg-teal-50/70 border border-teal-200/80 rounded-xl px-3 py-1.5 text-xs">
+            <div id="personalQuotaBar" class="flex flex-wrap items-center justify-between gap-1.5 bg-teal-50/70 border border-teal-200/80 rounded-lg px-2.5 py-1 text-xs">
                 <!-- 由 JS 動態填入 -->
             </div>
 
@@ -507,9 +526,9 @@
             </div>
         </section>
 
-        <!-- 4B. 全體班表（橫向雙向凍結表格） -->
+        <!-- 4B. 全體班表（橫向雙向凍結表格，大幅擴大可視高度與姓名／日期字體） -->
         <section id="scheduleSection" class="hidden bg-white rounded-xl shadow-2xs border border-slate-200/90 overflow-hidden">
-            <div class="overflow-auto relative max-h-[68vh] sm:max-h-[74vh] scroll-touch" id="tableScrollContainer">
+            <div class="overflow-auto relative max-h-[calc(100dvh-225px)] sm:max-h-[76vh] scroll-touch" id="tableScrollContainer">
                 <table class="ios-freeze-table w-full text-center text-xs sm:text-sm select-none" id="scheduleTable">
                     <thead id="scheduleTableHead" class="sticky-head">
                         <!-- 由 JS 動態生成日期與星期 -->
@@ -628,47 +647,47 @@
         </footer>
     </main>
 
-    <!-- ==================== 頁面下方簡易大按鍵操作列 ==================== -->
-    <nav id="bottomNavBar" class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t-2 border-slate-200 shadow-[0_-4px_12px_-4px_rgba(15,23,42,0.1)] bottom-action-bar">
-        <div class="max-w-[900px] mx-auto px-1.5 pt-1.5 flex items-center justify-around gap-1">
+    <!-- ==================== 頁面下方極簡操作列（省空間把畫面留給月曆／班表） ==================== -->
+    <nav id="bottomNavBar" class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-4px_12px_-4px_rgba(15,23,42,0.08)] bottom-action-bar">
+        <div class="max-w-[900px] mx-auto px-1 pt-1 flex items-center justify-around gap-0.5">
             <!-- 1. 切換身份 -->
-            <button id="btnBottomSwitchUser" type="button" class="flex-1 min-h-[54px] flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-slate-800 hover:bg-teal-50 hover:text-teal-900 transition active:scale-95">
-                <svg class="w-5 h-5 text-teal-700 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <button id="btnBottomSwitchUser" type="button" class="flex-1 min-h-[44px] flex flex-col items-center justify-center py-0.5 px-1 rounded-lg text-slate-800 hover:bg-teal-50 hover:text-teal-900 transition active:scale-95">
+                <svg class="w-4 h-4 text-teal-700 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
                 </svg>
-                <span class="text-xs font-extrabold leading-tight">換身分</span>
+                <span class="text-[11px] font-extrabold leading-tight">換身分</span>
             </button>
 
             <!-- 2. 密碼設定 -->
-            <button id="btnBottomPinSetting" type="button" class="flex-1 min-h-[54px] flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-slate-800 hover:bg-amber-50 hover:text-amber-900 transition active:scale-95">
-                <svg class="w-5 h-5 text-amber-600 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <button id="btnBottomPinSetting" type="button" class="flex-1 min-h-[44px] flex flex-col items-center justify-center py-0.5 px-1 rounded-lg text-slate-800 hover:bg-amber-50 hover:text-amber-900 transition active:scale-95">
+                <svg class="w-4 h-4 text-amber-600 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
                 </svg>
-                <span id="btnBottomPinText" class="text-xs font-extrabold leading-tight">改密碼</span>
+                <span id="btnBottomPinText" class="text-[11px] font-extrabold leading-tight">改密碼</span>
             </button>
 
             <!-- 3. 整月預覽 -->
-            <button id="btnBottomMonthPreview" type="button" class="flex-1 min-h-[54px] flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-slate-800 hover:bg-sky-50 hover:text-sky-900 transition active:scale-95">
-                <svg class="w-5 h-5 text-sky-700 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <button id="btnBottomMonthPreview" type="button" class="flex-1 min-h-[44px] flex flex-col items-center justify-center py-0.5 px-1 rounded-lg text-slate-800 hover:bg-sky-50 hover:text-sky-900 transition active:scale-95">
+                <svg class="w-4 h-4 text-sky-700 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
                 </svg>
-                <span class="text-xs font-extrabold leading-tight">整月預覽</span>
+                <span class="text-[11px] font-extrabold leading-tight">整月預覽</span>
             </button>
 
             <!-- 4. 年度彙總 -->
-            <button id="btnBottomAnnual" type="button" class="flex-1 min-h-[54px] flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-slate-800 hover:bg-teal-50 hover:text-teal-900 transition active:scale-95">
-                <svg class="w-5 h-5 text-teal-700 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <button id="btnBottomAnnual" type="button" class="flex-1 min-h-[44px] flex flex-col items-center justify-center py-0.5 px-1 rounded-lg text-slate-800 hover:bg-teal-50 hover:text-teal-900 transition active:scale-95">
+                <svg class="w-4 h-4 text-teal-700 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                 </svg>
-                <span class="text-xs font-extrabold leading-tight">年度彙總</span>
+                <span class="text-[11px] font-extrabold leading-tight">年度彙總</span>
             </button>
 
             <!-- 5. 匯出 Excel（僅限管理者張展宜顯示與使用） -->
-            <button id="btnBottomExportExcel" type="button" class="hidden flex-1 min-h-[54px] flex-col items-center justify-center py-1.5 px-1 rounded-xl bg-teal-600 text-white hover:bg-teal-700 transition active:scale-95">
-                <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <button id="btnBottomExportExcel" type="button" class="hidden flex-1 min-h-[44px] flex-col items-center justify-center py-0.5 px-1 rounded-lg bg-teal-600 text-white hover:bg-teal-700 transition active:scale-95">
+                <svg class="w-4 h-4 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
                 </svg>
-                <span class="text-xs font-extrabold leading-tight">匯出表</span>
+                <span class="text-[11px] font-extrabold leading-tight">匯出表</span>
             </button>
         </div>
     </nav>
@@ -2278,7 +2297,7 @@ function doPost(e) {
 
             const cloudBtnText = document.getElementById('btnGoogleCloudSettingText');
             if (cloudBtnText) {
-                cloudBtnText.textContent = state.googleScriptUrl ? '☁️ 雲端已連' : '☁️ 雲端備份';
+                cloudBtnText.textContent = state.googleScriptUrl ? '☁️雲端' : '☁️備份';
             }
 
             renderUserRoleSelect();
@@ -2307,15 +2326,16 @@ function doPost(e) {
             if (state.viewMode === 'calendar') {
                 calSec.classList.remove('hidden');
                 tblSec.classList.add('hidden');
-                btnCal.className = `senior-btn px-3.5 py-1.5 rounded-lg text-sm font-extrabold transition ${activeCls}`;
-                btnTbl.className = `senior-btn px-3.5 py-1.5 rounded-lg text-sm font-extrabold transition ${inactiveCls}`;
+                btnCal.className = `compact-btn px-2.5 py-0.5 rounded-md text-xs font-extrabold transition ${activeCls}`;
+                btnTbl.className = `compact-btn px-2.5 py-0.5 rounded-md text-xs font-extrabold transition ${inactiveCls}`;
                 if (btnFsToggleView) btnFsToggleView.textContent = '📋班表';
             } else {
                 calSec.classList.add('hidden');
                 tblSec.classList.remove('hidden');
-                btnCal.className = `senior-btn px-3.5 py-1.5 rounded-lg text-sm font-extrabold transition ${inactiveCls}`;
-                btnTbl.className = `senior-btn px-3.5 py-1.5 rounded-lg text-sm font-extrabold transition ${activeCls}`;
+                btnCal.className = `compact-btn px-2.5 py-0.5 rounded-md text-xs font-extrabold transition ${inactiveCls}`;
+                btnTbl.className = `compact-btn px-2.5 py-0.5 rounded-md text-xs font-extrabold transition ${activeCls}`;
                 if (btnFsToggleView) btnFsToggleView.textContent = '📅月曆';
+                syncFreezeHeaderOffsets();
             }
         }
 
@@ -2466,7 +2486,7 @@ function doPost(e) {
 
             document.getElementById('lockStatusBadge').classList.toggle('hidden', !isLocked);
             document.getElementById('managerControls').classList.toggle('hidden', !isMgr);
-            document.getElementById('btnToggleLockText').textContent = isLocked ? '🔓 解鎖本月' : '🔒 鎖定本月';
+            document.getElementById('btnToggleLockText').textContent = isLocked ? '🔓解鎖' : '🔒鎖定';
             const fsMonth = document.getElementById('fsMonthLabel');
             if (fsMonth) fsMonth.textContent = `${TARGET_ROC_YEAR}/${m}月${isLocked ? '🔒' : ''}`;
         }
@@ -2565,20 +2585,26 @@ function doPost(e) {
             const daysInMonth = new Date(adYear, m, 0).getDate();
             const list = [...(state.monthAnnouncements[key] || [])].sort((a, b) => Number(a.day) - Number(b.day));
 
-            document.getElementById('monthlyAnnouncementTitle').textContent = `${TARGET_ROC_YEAR}年 ${m}月 重要事項公告`;
+            document.getElementById('monthlyAnnouncementTitle').textContent = list.length === 0
+                ? `${TARGET_ROC_YEAR}年${m}月 公告：目前無公告`
+                : `${TARGET_ROC_YEAR}年${m}月 重要事項公告`;
             document.getElementById('monthlyAnnouncementCountBadge').textContent = `${list.length} 則`;
 
             const publicListEl = document.getElementById('monthlyAnnouncementList');
             if (list.length === 0) {
-                publicListEl.innerHTML = `<span class="text-slate-400 text-xs">本月尚無重要事項或會議公告</span>`;
+                publicListEl.classList.add('hidden');
+                publicListEl.classList.remove('flex');
+                publicListEl.innerHTML = '';
             } else {
+                publicListEl.classList.remove('hidden');
+                publicListEl.classList.add('flex');
                 publicListEl.innerHTML = list.map(item => {
                     const dow = new Date(adYear, m - 1, Number(item.day)).getDay();
                     const badgeStyle = getAnnouncementBadgeStyle(item.type);
                     return `
-                        <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white border border-amber-200/90 shadow-2xs text-xs">
-                            <span class="font-bold text-slate-700">${m}/${item.day}(${WEEKDAYS[dow]})</span>
-                            <span class="px-1.5 py-0.2 rounded-md border font-bold text-[11px] ${badgeStyle}">${escapeHtml(item.type)}</span>
+                        <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white border border-amber-200/90 text-[11px]">
+                            <span class="font-bold text-slate-800">${m}/${item.day}(${WEEKDAYS[dow]})</span>
+                            <span class="px-1 py-0.2 rounded border font-bold text-[10px] ${badgeStyle}">${escapeHtml(item.type)}</span>
                             ${item.note ? `<span class="text-slate-600 font-medium">${escapeHtml(item.note)}</span>` : ''}
                         </div>
                     `;
@@ -2871,10 +2897,10 @@ function doPost(e) {
                 else if (isWeekendOrHoliday) bgClass = 'bg-rose-50 text-rose-800';
 
                 headHtml += `
-                    <th class="${bgClass} px-1 py-1.5 min-w-[52px] border-b border-r border-slate-200 font-bold">
-                        <div class="text-sm leading-none ${isOver3 ? 'text-red-600 font-extrabold underline' : ''}">${d}</div>
-                        ${holidayName ? `<div class="text-[10px] font-medium text-rose-600 mt-0.5 truncate">${escapeHtml(holidayName)}</div>` : ''}
-                        ${docLeaves.length > 0 ? `<div class="text-[9px] font-semibold text-sky-700 mt-0.5 truncate" title="${escapeHtml(docLeaves.map(formatDoctorLeaveLabel).join('、'))}">🩺${escapeHtml(docLeaves[0].doctor)}休</div>` : ''}
+                    <th class="${bgClass} px-1 py-1.5 min-w-[56px] border-b border-r border-slate-200 font-extrabold">
+                        <div class="tbl-date-num text-base leading-none font-black ${isOver3 ? 'text-red-600 underline' : ''}">${d}</div>
+                        ${holidayName ? `<div class="text-[10px] font-bold text-rose-600 mt-0.5 truncate">${escapeHtml(holidayName)}</div>` : ''}
+                        ${docLeaves.length > 0 ? `<div class="text-[9px] font-bold text-sky-700 mt-0.5 truncate" title="${escapeHtml(docLeaves.map(formatDoctorLeaveLabel).join('、'))}">🩺${escapeHtml(docLeaves[0].doctor)}休</div>` : ''}
                     </th>
                 `;
             }
@@ -2921,12 +2947,12 @@ function doPost(e) {
 
                 bodyHtml += `<tr class="group transition ${isOwnRow ? 'bg-teal-50/40' : 'hover:bg-slate-50/80'}">`;
                 bodyHtml += `
-                    <td class="sticky-col ${isOwnRow ? 'bg-teal-50 text-teal-900 font-bold' : 'bg-white text-slate-800 font-semibold'} px-2.5 py-2 text-left border-b border-r border-slate-300 whitespace-nowrap">
+                    <td class="sticky-col ${isOwnRow ? 'bg-teal-50 text-teal-950 font-black' : 'bg-white text-slate-950 font-extrabold'} px-2 py-2 text-left border-b border-r border-slate-300 whitespace-nowrap min-w-[88px]">
                         <div class="flex items-center justify-between gap-1">
-                            <span>${safeName}</span>
+                            <span class="tbl-staff-name text-base leading-tight">${safeName}</span>
                             <div class="flex items-center gap-0.5">
-                                ${isPt ? '<span class="text-[9px] px-1 py-0.2 rounded bg-indigo-100 text-indigo-800 font-bold">兼</span>' : ''}
-                                ${isOwnRow ? '<span class="text-[9px] px-1 py-0.2 rounded bg-teal-600 text-white font-medium">我</span>' : ''}
+                                ${isPt ? '<span class="text-[10px] px-1 py-0.2 rounded bg-indigo-100 text-indigo-900 font-extrabold">兼</span>' : ''}
+                                ${isOwnRow ? '<span class="text-[10px] px-1 py-0.2 rounded bg-teal-600 text-white font-bold">我</span>' : ''}
                             </div>
                         </div>
                     </td>
@@ -5136,8 +5162,14 @@ function doPost(e) {
             document.getElementById('btnFontSizeCycle')?.addEventListener('click', cycleFontMode);
             document.getElementById('btnFsFontCycle')?.addEventListener('click', cycleFontMode);
 
-            // 全螢幕切換（支援 Android Chrome 原生全螢幕 ＋ iOS Safari 滿版模式）
+            // 全螢幕切換（支援直接點「⛶放大班表」直接進全體班表全螢幕）
             document.getElementById('btnToggleFullscreen')?.addEventListener('click', () => toggleFullscreenView());
+            document.getElementById('btnQuickTableFullscreen')?.addEventListener('click', () => {
+                state.viewMode = 'table';
+                updateViewModeUI();
+                toggleFullscreenView(true);
+                syncFreezeHeaderOffsets();
+            });
             document.getElementById('btnExitFullscreen')?.addEventListener('click', () => toggleFullscreenView(false));
             document.getElementById('btnFsPrevMonth')?.addEventListener('click', () => {
                 state.currentMonth = state.currentMonth === 1 ? 12 : state.currentMonth - 1;
