@@ -151,39 +151,19 @@
             flex-shrink: 0;
         }
         body.is-fullscreen-view {
-            position: fixed;
-            inset: 0;
-            width: 100%;
-            height: 100dvh;
-            overflow: hidden !important;
             padding-bottom: max(4px, env(safe-area-inset-bottom)) !important;
             background: #ffffff;
         }
-        body.is-fullscreen-view #appShellRoot {
-            height: 100%;
-            overflow: hidden !important;
-            display: flex;
-            flex-direction: column;
-        }
         body.is-fullscreen-view #mainContentArea {
             max-width: 100% !important;
-            flex: 1 1 auto;
-            min-height: 0;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
             padding: 3px !important;
             margin: 0 !important;
             gap: 2px !important;
         }
         body.is-fullscreen-view #mobileCalendarSection {
-            flex: 1 1 auto;
-            min-height: 0;
-            overflow-y: auto;
-            -webkit-overflow-scrolling: touch;
-            overscroll-behavior: contain;
             display: flex;
             flex-direction: column;
+            min-height: calc(100dvh - 52px);
             padding: 4px !important;
         }
         body.is-fullscreen-view #mobileCalendarSection.hidden,
@@ -200,16 +180,11 @@
             grid-auto-rows: minmax(72px, 1fr);
         }
         body.is-fullscreen-view #scheduleSection {
-            flex: 1 1 auto;
-            min-height: 0;
-            display: flex;
-            flex-direction: column;
+            border-radius: 6px;
         }
         body.is-fullscreen-view #tableScrollContainer {
-            flex: 1 1 auto;
-            max-height: 100% !important;
-            height: 100%;
-            min-height: 0;
+            max-height: calc(100dvh - 54px) !important;
+            height: calc(100dvh - 54px);
         }
         #monthPreviewModal.preview-fullscreen { padding: 0 !important; }
         #monthPreviewModal.preview-fullscreen > div {
@@ -2862,7 +2837,7 @@ function doPost(e) {
             }
 
             let headHtml = `<tr>`;
-            headHtml += `<th rowspan="2" class="sticky-corner bg-teal-50 text-teal-900 px-2.5 py-2 text-left min-w-[96px] border-b-2 border-r border-teal-200 font-bold">姓名 / 日期</th>`;
+            headHtml += `<th rowspan="2" class="sched-corner-th sticky-corner bg-teal-50 text-teal-900 px-2.5 py-2 text-left min-w-[96px] border-b-2 border-r border-teal-200 font-bold">${PLATFORM_EDITION === 'pc' ? '姓名 / 日期' : '姓名/日'}</th>`;
 
             for (let d = 1; d <= daysInMonth; d++) {
                 const dow = new Date(adYear, m - 1, d).getDay();
@@ -2876,7 +2851,7 @@ function doPost(e) {
                 else if (isWeekendOrHoliday) bgClass = 'bg-rose-50 text-rose-800';
 
                 headHtml += `
-                    <th class="${bgClass} px-1 py-1.5 min-w-[52px] border-b border-r border-slate-200 font-bold">
+                    <th class="sched-day-th ${bgClass} px-1 py-1.5 min-w-[52px] border-b border-r border-slate-200 font-bold">
                         <div class="text-sm leading-none ${isOver3 ? 'text-red-600 font-extrabold underline' : ''}">${d}</div>
                         ${holidayName ? `<div class="text-[10px] font-medium text-rose-600 mt-0.5 truncate">${escapeHtml(holidayName)}</div>` : ''}
                         ${docLeaves.length > 0 ? `<div class="text-[9px] font-semibold text-sky-700 mt-0.5 truncate" title="${escapeHtml(docLeaves.map(formatDoctorLeaveLabel).join('、'))}">🩺${escapeHtml(docLeaves[0].doctor)}休</div>` : ''}
@@ -2885,9 +2860,9 @@ function doPost(e) {
             }
 
             headHtml += `
-                <th rowspan="2" class="bg-teal-50 text-teal-900 px-2 py-2 min-w-[78px] border-b-2 border-r border-teal-200 text-xs font-bold">一般預班<br>(正職上限5)</th>
-                <th rowspan="2" class="bg-slate-100 text-slate-700 px-2 py-2 min-w-[54px] border-b-2 border-r border-slate-200 text-xs font-bold">特殊<br>假別</th>
-                <th rowspan="2" class="bg-slate-100 text-slate-800 px-2 py-2 min-w-[50px] border-b-2 border-slate-200 text-xs font-bold">合計</th>
+                <th rowspan="2" class="sched-sum-th bg-teal-50 text-teal-900 px-2 py-2 min-w-[78px] border-b-2 border-r border-teal-200 text-xs font-bold">一般預班<br>(正職上限5)</th>
+                <th rowspan="2" class="sched-sum-th bg-slate-100 text-slate-700 px-2 py-2 min-w-[54px] border-b-2 border-r border-slate-200 text-xs font-bold">特殊<br>假別</th>
+                <th rowspan="2" class="sched-sum-th bg-slate-100 text-slate-800 px-2 py-2 min-w-[50px] border-b-2 border-slate-200 text-xs font-bold">合計</th>
             `;
             headHtml += `</tr><tr>`;
 
@@ -2900,7 +2875,7 @@ function doPost(e) {
                 if (isOver3) bgClass = 'bg-red-100 text-red-700 font-bold';
                 else if (isWeekendOrHoliday) bgClass = 'bg-rose-50/90 text-rose-600 font-semibold';
 
-                headHtml += `<th class="${bgClass} px-1 py-1 border-b-2 border-r border-slate-300 text-xs">${WEEKDAYS[dow]}</th>`;
+                headHtml += `<th class="sched-weekday-th ${bgClass} px-1 py-1 border-b-2 border-r border-slate-300 text-xs">${WEEKDAYS[dow]}</th>`;
             }
             headHtml += `</tr>`;
             document.getElementById('scheduleTableHead').innerHTML = headHtml;
@@ -2926,9 +2901,9 @@ function doPost(e) {
 
                 bodyHtml += `<tr class="group transition ${isOwnRow ? 'bg-teal-50/40' : 'hover:bg-slate-50/80'}">`;
                 bodyHtml += `
-                    <td class="sticky-col ${isOwnRow ? 'bg-teal-50 text-teal-900 font-bold' : 'bg-white text-slate-800 font-semibold'} px-2.5 py-2 text-left border-b border-r border-slate-300 whitespace-nowrap">
-                        <div class="flex items-center justify-between gap-1">
-                            <span>${safeName}</span>
+                    <td class="sched-name-td sticky-col ${isOwnRow ? 'bg-teal-50 text-teal-900 font-bold' : 'bg-white text-slate-800 font-semibold'} px-2.5 py-2 text-left border-b border-r border-slate-300 whitespace-nowrap">
+                        <div class="flex items-center justify-between gap-0.5">
+                            <span class="sched-name-text">${safeName}</span>
                             <div class="flex items-center gap-0.5">
                                 ${isPt ? '<span class="text-[9px] px-1 py-0.2 rounded bg-indigo-100 text-indigo-800 font-bold">兼</span>' : ''}
                                 ${isOwnRow ? '<span class="text-[9px] px-1 py-0.2 rounded bg-teal-600 text-white font-medium">我</span>' : ''}
@@ -2957,7 +2932,7 @@ function doPost(e) {
                         if (cell.timestamp) tooltip += `\n預約時間：${formatTimestamp(cell.timestamp)}`;
 
                         cellContent = `
-                            <div class="relative inline-flex items-center justify-center min-w-[40px] px-1.5 h-8 rounded-lg border text-xs font-bold shadow-2xs whitespace-nowrap ${codeMeta.bg}">
+                            <div class="sched-chip relative inline-flex items-center justify-center min-w-[40px] px-1.5 h-8 rounded-lg border text-xs font-bold shadow-2xs whitespace-nowrap ${codeMeta.bg}">
                                 <span>${escapeHtml(cell.code)}</span>
                                 ${cell.note ? '<span class="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-teal-600 ring-1 ring-white"></span>' : ''}
                             </div>
@@ -2986,7 +2961,7 @@ function doPost(e) {
             document.getElementById('scheduleTableBody').innerHTML = bodyHtml;
 
             let footHtml = `<tr class="bg-slate-50 font-semibold text-xs">`;
-            footHtml += `<td class="sticky-col bg-slate-100 text-slate-800 px-2.5 py-2 text-left border-t-2 border-b border-r border-slate-300">每日預休人數</td>`;
+            footHtml += `<td class="sched-foot-label sticky-col bg-slate-100 text-slate-800 px-2.5 py-2 text-left border-t-2 border-b border-r border-slate-300">${PLATFORM_EDITION === 'pc' ? '每日預休人數' : '預休人數'}</td>`;
             for (let d = 1; d <= daysInMonth; d++) {
                 const cnt = dailyCounts[d];
                 let cls = 'text-slate-700';
@@ -2998,7 +2973,7 @@ function doPost(e) {
             footHtml += `</tr>`;
 
             footHtml += `<tr class="text-[11px] font-bold">`;
-            footHtml += `<td class="sticky-col bg-slate-100 text-slate-700 px-2.5 py-1.5 text-left border-b border-r border-slate-300">單日狀態檢核</td>`;
+            footHtml += `<td class="sched-foot-label sticky-col bg-slate-100 text-slate-700 px-2.5 py-1.5 text-left border-b border-r border-slate-300">${PLATFORM_EDITION === 'pc' ? '單日狀態檢核' : '單日狀態'}</td>`;
             for (let d = 1; d <= daysInMonth; d++) {
                 const cnt = dailyCounts[d];
                 let label = '正常';
@@ -3015,7 +2990,7 @@ function doPost(e) {
             footHtml += `</tr>`;
 
             footHtml += `<tr class="text-[10px] font-semibold bg-sky-50/60">`;
-            footHtml += `<td class="sticky-col bg-sky-50 text-sky-900 px-2.5 py-1.5 text-left border-r border-slate-300">🩺 醫師請假</td>`;
+            footHtml += `<td class="sched-foot-label sticky-col bg-sky-50 text-sky-900 px-2.5 py-1.5 text-left border-r border-slate-300">${PLATFORM_EDITION === 'pc' ? '🩺 醫師請假' : '🩺醫師休'}</td>`;
             for (let d = 1; d <= daysInMonth; d++) {
                 const docLeaves = getDayDoctorLeaves(m, d);
                 const text = docLeaves.map(formatDoctorLeaveLabel).join('、');
