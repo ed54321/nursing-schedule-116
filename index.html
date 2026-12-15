@@ -1372,23 +1372,33 @@ function doPost(e) {
             return Boolean(state.partTimeStaff[staffName]);
         }
 
+        function isValidCloudEndpointUrl(url) {
+            if (!url || typeof url !== 'string') return false;
+            const trimmed = url.trim();
+            return trimmed.startsWith('https://script.google.com/')
+                || trimmed.startsWith('http://127.0.0.1:')
+                || trimmed.startsWith('http://localhost:');
+        }
+
         function resolveInitialGoogleScriptUrl() {
             try {
                 const params = new URLSearchParams(window.location.search);
                 const queryUrl = params.get('cloud');
-                if (queryUrl && queryUrl.startsWith('https://script.google.com/')) {
-                    localStorage.setItem(GOOGLE_CLOUD_URL_KEY, queryUrl.trim());
+                if (isValidCloudEndpointUrl(queryUrl)) {
+                    if (queryUrl.trim().startsWith('https://script.google.com/')) {
+                        localStorage.setItem(GOOGLE_CLOUD_URL_KEY, queryUrl.trim());
+                    }
                     return queryUrl.trim();
                 }
             } catch (_) {}
 
-            if (EMBEDDED_GOOGLE_SCRIPT_URL && EMBEDDED_GOOGLE_SCRIPT_URL.startsWith('https://script.google.com/')) {
+            if (isValidCloudEndpointUrl(EMBEDDED_GOOGLE_SCRIPT_URL)) {
                 return EMBEDDED_GOOGLE_SCRIPT_URL.trim();
             }
 
             try {
                 const savedUrl = localStorage.getItem(GOOGLE_CLOUD_URL_KEY);
-                if (savedUrl && savedUrl.startsWith('https://script.google.com/')) {
+                if (isValidCloudEndpointUrl(savedUrl)) {
                     return savedUrl.trim();
                 }
             } catch (_) {}
@@ -1541,10 +1551,10 @@ function doPost(e) {
             if (state.isGoogleSyncing) return false;
 
             state.isGoogleSyncing = true;
-            updateSyncBadge('syncing', '雲端自動同步讀取中...');
+            updateSyncBadge('syncing', '共用雲端同步讀取中...');
             try {
                 const sep = state.googleScriptUrl.includes('?') ? '&' : '?';
-                const res = await fetch(`${state.googleScriptUrl}${sep}t=${Date.now()}`, {
+                const res = await fetch(`${state.googleScriptUrl}${sep}api=1&t=${Date.now()}`, {
                     method: 'GET',
                     redirect: 'follow'
                 });
@@ -1556,9 +1566,13 @@ function doPost(e) {
                 }
 
                 if (data && !data.empty && (data.schedules || data.staff)) {
-                    const mergedPins = { ...state.staffPins, ...(data.staffPins || {}) };
+                    const localPendingPin = (state.pendingConfigSync && state.currentUserRole && state.staffPins[state.currentUserRole])
+                        ? { [state.currentUserRole]: state.staffPins[state.currentUserRole] }
+                        : {};
                     applyFullPayloadToState(data, true);
-                    state.staffPins = mergedPins;
+                    if (Object.keys(localPendingPin).length > 0) {
+                        state.staffPins = { ...state.staffPins, ...localPendingPin };
+                    }
                     saveToLocalStorage();
                     renderAll();
                 }
@@ -1566,16 +1580,16 @@ function doPost(e) {
                 const now = new Date();
                 const hh = String(now.getHours()).padStart(2, '0');
                 const mm = String(now.getMinutes()).padStart(2, '0');
-                updateSyncBadge('online', `☁️ 雲端已自動同步 ${hh}:${mm}`);
+                updateSyncBadge('online', `☁️ 共用雲端已同步 ${hh}:${mm}`);
                 if (!silent) {
-                    showToast('☁️ 已同步最新雲端班表與設定！', 'success');
+                    showToast('☁️ 已同步最新共用雲端班表與設定！', 'success');
                 }
                 return true;
             } catch (err) {
                 console.error('從 Google 雲端讀取失敗:', err);
-                updateSyncBadge('error', '雲端連線異常（已啟用本機自動存檔）');
+                updateSyncBadge('error', '雲端連線異常（暫存本機）');
                 if (!silent) {
-                    showToast(`無法連線至 Google 雲端：${err.message}`, 'error');
+                    showToast(`無法連線至共用雲端：${err.message}`, 'error');
                 }
                 return false;
             } finally {
@@ -1583,10 +1597,10 @@ function doPost(e) {
             }
         }
 
-        async function pushToGoogleDrive(silent = true) {
+        async function pushToGoogleDrive(silent = true, metaExtra = {}) {
             if (!state.googleScriptUrl) return false;
             state.isGoogleSyncing = true;
-            updateSyncBadge('syncing', '正在自動存檔並同步...');
+            updateSyncBadge('syncing', '正在同步至共用雲端...');
 
             try {
                 const payload = buildFullExportPayload();
@@ -1595,7 +1609,8 @@ function doPost(e) {
                     meta: {
                         clientId: state.syncClientId,
                         actorRole: state.currentUserRole || '',
-                        actorIsManager: isManagerAuthenticated()
+                        actorIsManager: isManagerAuthenticated(),
+                        ...metaExtra
                     }
                 };
                 const res = await fetch(state.googleScriptUrl, {
@@ -1610,6 +1625,13 @@ function doPost(e) {
                     throw new Error(result.error || '寫入失敗');
                 }
 
+                // 若共用雲端回傳合併後最新版，立即同步套用至本機畫面，確保多人零落差
+                if (result && result.data && (result.data.schedules || result.data.staff)) {
+                    applyFullPayloadToState(result.data, true);
+                    saveToLocalStorage();
+                    renderAll();
+                }
+
                 state.pendingConfigSync = false;
                 state.pendingMonthsSync.clear();
 
@@ -1617,10 +1639,10 @@ function doPost(e) {
                 const hh = String(now.getHours()).padStart(2, '0');
                 const mm = String(now.getMinutes()).padStart(2, '0');
                 const ss = String(now.getSeconds()).padStart(2, '0');
-                document.getElementById('lastSavedText').textContent = `✅ 雲端與本機已自動存檔並同步於 ${hh}:${mm}:${ss}`;
-                updateSyncBadge('online', `☁️ 已自動存檔同步 ${hh}:${mm}`);
+                document.getElementById('lastSavedText').textContent = `✅ 共用雲端與本機已同步於 ${hh}:${mm}:${ss}`;
+                updateSyncBadge('online', `☁️ 共用雲端已同步 ${hh}:${mm}`);
                 if (!silent) {
-                    showToast('☁️ 已成功自動存檔並同步至雲端！', 'success');
+                    showToast('☁️ 已同步至共用雲端資料庫！', 'success');
                 }
                 return true;
             } catch (err) {
@@ -1797,7 +1819,7 @@ function doPost(e) {
             try {
                 if (!resolvedFirebaseConfig) {
                     if (state.localStorageAvailable) {
-                        updateSyncBadge('local', '✅ 本機自動存檔中（尚未綁定雲端連動）');
+                        updateSyncBadge('offline', '⚠️ 單機模式（尚未連共用雲端）');
                     } else {
                         updateSyncBadge('error', '瀏覽器不支援本機存檔');
                     }
@@ -1908,7 +1930,7 @@ function doPost(e) {
             }
 
             if (state.googleScriptUrl) {
-                const ok = await pushToGoogleDrive(true);
+                const ok = await pushToGoogleDrive(true, { mutationType: 'config' });
                 if (!ok) state.pendingConfigSync = true;
                 return;
             }
@@ -1940,7 +1962,7 @@ function doPost(e) {
             }
         }
 
-        async function saveMonthToCloud(month) {
+        async function saveMonthToCloud(month, cellMeta = null) {
             const key = ensureYearMonthBuckets(TARGET_ROC_YEAR, month);
             state.lastLocalMutationAt = Date.now();
             const localOk = saveToLocalStorage();
@@ -1953,7 +1975,10 @@ function doPost(e) {
             }
 
             if (state.googleScriptUrl) {
-                const ok = await pushToGoogleDrive(true);
+                const metaExtra = cellMeta
+                    ? { mutationType: 'cell', targetMonthKey: key, targetStaff: cellMeta.staffName, targetDay: String(cellMeta.day) }
+                    : { mutationType: 'month', targetMonthKey: key };
+                const ok = await pushToGoogleDrive(true, metaExtra);
                 if (!ok) state.pendingMonthsSync.add(month);
                 return;
             }
@@ -2003,7 +2028,11 @@ function doPost(e) {
             }
         }
 
-        async function syncAllStateToCloud(silent = true) {
+        async function syncAllStateToCloud(silent = true, fullReplace = false) {
+            if (state.googleScriptUrl && fullReplace) {
+                await pushToGoogleDrive(silent, { fullReplace: true });
+                return;
+            }
             await saveConfigToCloud();
             for (let m = 1; m <= 12; m++) {
                 const key = ensureYearMonthBuckets(TARGET_ROC_YEAR, m);
@@ -2046,7 +2075,7 @@ function doPost(e) {
                 } else {
                     if (savedEl) savedEl.textContent = `✅ 本機已自動存檔於 ${hh}:${mm}:${ss}`;
                     if (!state.isCloudReady && !state.googleScriptUrl && !state.lanSyncBaseUrl) {
-                        updateSyncBadge('local', `✅ 本機已自動存檔 ${hh}:${mm}`);
+                        updateSyncBadge('offline', `⚠️ 僅存本機 ${hh}:${mm}（未連共用雲端）`);
                     }
                 }
             }
@@ -2932,6 +2961,7 @@ function doPost(e) {
             state.isAuthenticated = true;
             state.viewMode = 'table';
             renderAll();
+            if (state.googleScriptUrl) pullFromGoogleDrive(true);
         }
 
         function completeUserLogin(name, isFirstSetup = false) {
@@ -2946,6 +2976,7 @@ function doPost(e) {
             state.isAuthenticated = true;
             if (window.innerWidth < 768) state.viewMode = 'calendar';
             renderAll();
+            if (state.googleScriptUrl && !isFirstSetup) pullFromGoogleDrive(true);
             showToast(
                 isFirstSetup
                     ? `✅ 密碼設定完成！歡迎 ${name} 進入個人預班頁面`
@@ -3388,7 +3419,7 @@ function doPost(e) {
 
             closeCellModal();
             renderAll();
-            await saveMonthToCloud(m);
+            await saveMonthToCloud(m, { staffName, day });
         }
 
         // =========================================================================
@@ -4161,7 +4192,7 @@ function doPost(e) {
                     saveToLocalStorage();
                     renderAll();
                     closeGoogleCloudModal();
-                    await syncAllStateToCloud(true);
+                    await syncAllStateToCloud(true, true);
                     showToast('✅ 已從備份檔還原並自動同步至全體雲端班表！', 'success');
                 } catch (err) {
                     console.error('還原備份檔失敗:', err);
@@ -4876,9 +4907,15 @@ function doPost(e) {
                 }
             }, 15000);
 
-            // 網路恢復連線時，自動補傳任何離線期間暫存的異動
+            // 網路恢復連線或從背景切回頁面時，自動補傳並拉取最新共用班表
             window.addEventListener('online', () => {
                 flushPendingCloudSync();
+                if (state.googleScriptUrl) pullFromGoogleDrive(true);
+            });
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible' && state.googleScriptUrl && !state.isGoogleSyncing) {
+                    pullFromGoogleDrive(true);
+                }
             });
 
             // 同裝置多分頁即時自動同步
